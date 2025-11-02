@@ -33,9 +33,13 @@ export default function Dashboard() {
   });
 
   const { data: allVouchers, isLoading } = useQuery({
-    queryKey: ['vouchers'],
-    queryFn: () => base44.entities.Voucher.filter({ is_archived: false }, '-created_date'),
+    queryKey: ['vouchers', user?.family_id], // Updated queryKey
+    queryFn: () => base44.entities.Voucher.filter({
+      is_archived: false,
+      family_id: user?.family_id // Filter by family_id
+    }, '-created_date'),
     initialData: [],
+    enabled: !!user?.family_id, // Only run query if family_id exists
   });
 
   const archiveVoucherMutation = useMutation({
@@ -58,37 +62,50 @@ export default function Dashboard() {
     }
   };
 
-  // Combine personal and family vouchers
-  const myVouchers = allVouchers.filter(v => {
-    const isPersonal = v.owner_email === user?.email && !v.is_family_coupon;
-    const isFamily = v.is_family_coupon && v.family_group_id === user?.family_group_id && user?.family_group_id;
-    return isPersonal || isFamily;
-  });
+  // Combine personal and family vouchers - this logic is removed as vouchers are now fetched by family_id
+  // const myVouchers = allVouchers.filter(v => {
+  //   const isPersonal = v.owner_email === user?.email && !v.is_family_coupon;
+  //   const isFamily = v.is_family_coupon && v.family_group_id === user?.family_group_id && user?.family_group_id;
+  //   return isPersonal || isFamily;
+  // });
 
-  const filteredVouchers = myVouchers.filter(voucher => {
-    const matchesSearch = 
+  // Now filteredVouchers directly uses allVouchers
+  const filteredVouchers = allVouchers.filter(voucher => {
+    const matchesSearch =
       voucher.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       voucher.code?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       voucher.notes?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       voucher.tag?.toLowerCase().includes(searchQuery.toLowerCase());
-    
+
     const matchesCategory = filters.category === "all" || voucher.category === filters.category;
     const matchesStatus = filters.status === "all" || voucher.status === filters.status;
-    
+
     const voucherValue = voucher.remaining_amount || voucher.value;
     const matchesMinValue = !filters.minValue || voucherValue >= filters.minValue;
     const matchesMaxValue = !filters.maxValue || voucherValue <= filters.maxValue;
-    
+
     let matchesExpiryDays = true;
     if (filters.expiryDays) {
       const daysUntilExpiry = differenceInDays(new Date(voucher.expiry_date), new Date());
       matchesExpiryDays = daysUntilExpiry >= 0 && daysUntilExpiry <= filters.expiryDays;
     }
-    
+
     return matchesSearch && matchesCategory && matchesStatus && matchesMinValue && matchesMaxValue && matchesExpiryDays;
   });
 
-  const activeVouchersCount = myVouchers.filter(v => v.status === 'unused').length;
+  // activeVouchersCount now directly uses allVouchers
+  const activeVouchersCount = allVouchers.filter(v => v.status === 'unused').length;
+
+  if (!user?.family_id) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center">
+          <div className="w-16 h-16 border-4 border-sky-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <p className="text-gray-600">מקים את המשפחה שלך...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-6 space-y-6">
@@ -99,7 +116,7 @@ export default function Dashboard() {
             שלום {(user?.custom_name || user?.full_name || 'משתמש').split(' ')[0]} 👋
           </h2>
           <p className="text-sky-50 text-base md:text-lg mb-6">
-            יש לך {activeVouchersCount} שוברים פעילים
+            יש לך {activeVouchersCount} שוברים פעילים במשפחה {/* Updated text */}
           </p>
           <Link to={createPageUrl("AddVoucher")}>
             <Button size="lg" className="bg-white text-sky-600 hover:bg-sky-50 shadow-xl">
@@ -115,10 +132,10 @@ export default function Dashboard() {
       </div>
 
       {/* Stats */}
-      <VoucherStats vouchers={myVouchers} />
+      <VoucherStats vouchers={allVouchers} /> {/* Updated prop */}
 
       {/* Expiring Soon */}
-      <ExpiringVouchers vouchers={myVouchers} />
+      <ExpiringVouchers vouchers={allVouchers} /> {/* Updated prop */}
 
       {/* Search and Filters */}
       <div className="bg-white rounded-2xl p-6 shadow-lg border border-sky-100">
@@ -158,9 +175,9 @@ export default function Dashboard() {
       {/* Vouchers Grid/List */}
       <div className="bg-white rounded-2xl p-6 shadow-lg border border-sky-100">
         <h3 className="text-xl font-bold text-gray-800 mb-4 text-right">
-          השוברים שלי ({filteredVouchers.length})
+          השוברים של המשפחה ({filteredVouchers.length}) {/* Updated text */}
         </h3>
-        
+
         {isLoading ? (
           <div className="text-center py-12">
             <div className="inline-block w-12 h-12 border-4 border-sky-500 border-t-transparent rounded-full animate-spin" />
@@ -169,8 +186,8 @@ export default function Dashboard() {
           <div className="text-center py-12">
             <p className="text-gray-500 text-lg">
               {searchQuery || filters.category !== "all" || filters.status !== "all" || filters.minValue || filters.maxValue || filters.expiryDays
-                ? "לא נמצאו תוצאות מתאימות לסינון" 
-                : "אין לך עדיין שוברים"}
+                ? "לא נמצאו תוצאות מתאימות לסינון"
+                : "אין עדיין שוברים במשפחה"} {/* Updated text */}
             </p>
           </div>
         ) : (

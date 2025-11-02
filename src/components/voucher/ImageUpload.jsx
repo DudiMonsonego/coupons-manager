@@ -1,3 +1,4 @@
+
 import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Upload, Camera, Loader2 } from "lucide-react";
@@ -19,9 +20,17 @@ export default function ImageUpload({ onSubmit, isLoading, user }) {
     try {
       const { file_url } = await base44.integrations.Core.UploadFile({ file });
       
-      const result = await base44.integrations.Core.ExtractDataFromUploadedFile({
-        file_url,
-        json_schema: {
+      const result = await base44.integrations.Core.InvokeLLM({
+        prompt: `חלץ מהתמונה את פרטי השובר/קופון.
+זהה ותחלץ:
+- שם העסק/החנות בלבד (רק השם, ללא פרטים נוספים)
+- שווי הקופון (במספר)
+- תאריך תוקף (בפורמט YYYY-MM-DD)
+- קוד קופון (אם יש)
+- קטגוריה מתאימה (בחר מ: food, pharmacy, entertainment, fuel, gifts, clothing, attractions, other)
+
+אם לא מצאת מידע מסוים, השאר null.`,
+        response_json_schema: {
           type: "object",
           properties: {
             name: { type: "string" },
@@ -29,19 +38,20 @@ export default function ImageUpload({ onSubmit, isLoading, user }) {
             expiry_date: { type: "string" },
             code: { type: "string" },
             category: { type: "string" },
-            notes: { type: "string" },
           },
         },
+        file_urls: [file_url],
       });
 
-      if (result.status === "success" && result.output) {
+      if (result && result.name) {
         setExtractedData({
-          ...result.output,
+          ...result,
           image_url: file_url,
-          category: result.output.category || "other",
+          category: result.category || "other",
           is_partial: false,
           used_amount: "",
-          is_family_coupon: false,
+          notes: "", // Added notes as empty string to match ManualForm expected props
+          is_family_coupon: false, // Keep existing property
         });
       } else {
         throw new Error("לא הצלחנו לחלץ את הנתונים מהתמונה");

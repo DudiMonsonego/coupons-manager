@@ -1,3 +1,4 @@
+
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -184,11 +185,6 @@ export default function VoucherDetails() {
                 {voucher.tag && (
                   <Badge className="bg-white/20 text-white border-white/30">
                     {voucher.tag}
-                  </Badge>
-                )}
-                {voucher.is_family_coupon && (
-                  <Badge className="bg-purple-400/50 text-white border-white/30">
-                    שובר משפחתי
                   </Badge>
                 )}
               </div>

@@ -1,3 +1,4 @@
+
 import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -25,7 +26,7 @@ export default function SmsUpload({ onSubmit, isLoading, user }) {
 ${smsText}
 
 אנא זהה ותחלץ:
-- שם השובר/עסק
+- שם העסק/החנות בלבד (רק השם, ללא פרטים נוספים)
 - שווי הקופון (במספר)
 - תאריך תוקף (בפורמט YYYY-MM-DD)
 - קוד קופון (אם יש)
@@ -40,7 +41,6 @@ ${smsText}
             expiry_date: { type: "string" },
             code: { type: "string" },
             category: { type: "string" },
-            notes: { type: "string" },
           },
         },
       });
@@ -51,8 +51,7 @@ ${smsText}
           category: result.category || "other",
           is_partial: false,
           used_amount: "",
-          notes: result.notes || smsText,
-          is_family_coupon: false,
+          notes: "",
         });
       } else {
         throw new Error("לא הצלחנו לחלץ את הפרטים מהטקסט");
@@ -84,7 +83,7 @@ ${smsText}
             <MessageSquare className="w-6 h-6 text-white" />
           </div>
           <div className="text-right w-full">
-            <h3 className="font-bold text-gray-800 mb-2 text-lg">זיהוי מ-SMS</h3>
+            <h3 className="font-bold text-gray-800 mb-2 text-lg">זיהוי SMS</h3>
             <p className="text-sm text-gray-600 leading-relaxed">
               העתק את תוכן הודעת ה-SMS שקיבלת עם פרטי השובר, ואנחנו נזהה אוטומטית את הפרטים
             </p>

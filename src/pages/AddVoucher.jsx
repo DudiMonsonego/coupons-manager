@@ -1,5 +1,4 @@
-
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
@@ -7,6 +6,7 @@ import { createPageUrl } from "@/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MessageSquare, Image as ImageIcon, Edit3 } from "lucide-react";
+import { toast } from "sonner";
 
 import SmsUpload from "../components/voucher/SmsUpload";
 import ImageUpload from "../components/voucher/ImageUpload";
@@ -23,6 +23,34 @@ export default function AddVoucher() {
     initialData: null,
   });
 
+  // Initialize family for new users
+  useEffect(() => {
+    const initializeFamily = async () => {
+      if (!user || user.family_id) return;
+
+      try {
+        const familyName = `המשפחה של ${user.custom_name || user.full_name || 'משתמש'}`;
+        const family = await base44.entities.FamilyGroup.create({
+          family_name: familyName,
+          created_by: user.email,
+          invite_code: Math.random().toString(36).substring(2, 10).toUpperCase(),
+        });
+
+        await base44.auth.updateMe({
+          family_id: family.id,
+          role: 'admin',
+        });
+
+        queryClient.invalidateQueries({ queryKey: ['user'] });
+        toast.success("משפחה חדשה נוצרה עבורך!");
+      } catch (error) {
+        console.error("Error initializing family:", error);
+      }
+    };
+
+    initializeFamily();
+  }, [user, queryClient]);
+
   const createVoucherMutation = useMutation({
     mutationFn: (data) => base44.entities.Voucher.create(data),
     onSuccess: () => {
@@ -32,26 +60,33 @@ export default function AddVoucher() {
   });
 
   const handleSubmit = async (voucherData) => {
+    if (!user?.family_id) {
+      toast.error("אנא המתן להקמת המשפחה...");
+      return;
+    }
+
     const remaining = voucherData.is_partial 
-      ? voucherData.value - (voucherData.used_amount || 0)
-      : voucherData.value;
+      ? (voucherData.value || 0) - (voucherData.used_amount || 0)
+      : (voucherData.value || 0);
     
     const dataToSave = {
       ...voucherData,
       remaining_amount: remaining,
       status: remaining === 0 ? 'fully_used' : (voucherData.used_amount > 0 ? 'partially_used' : 'unused'),
+      family_id: user.family_id,
+      created_by: user.email,
     };
-
-    if (voucherData.is_family_coupon && user?.family_group_id) {
-      dataToSave.family_group_id = user.family_group_id;
-      dataToSave.is_family_coupon = true;
-    } else {
-      dataToSave.owner_email = user?.email;
-      dataToSave.is_family_coupon = false;
-    }
 
     await createVoucherMutation.mutateAsync(dataToSave);
   };
+
+  if (!user) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="w-16 h-16 border-4 border-sky-500 border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-6">
@@ -82,7 +117,7 @@ export default function AddVoucher() {
                 className="flex flex-col items-center justify-center gap-1 md:gap-2 h-auto py-2 md:py-3 px-1 md:px-2 text-xs md:text-sm"
               >
                 <MessageSquare className="w-4 h-4 flex-shrink-0" />
-                <span className="text-center leading-tight">זיהוי<br className="md:hidden" /> מ-SMS</span>
+                <span className="text-center leading-tight whitespace-nowrap">זיהוי SMS</span>
               </TabsTrigger>
             </TabsList>
 

@@ -1,3 +1,4 @@
+
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -24,24 +25,33 @@ export default function Archive() {
   const queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState("");
 
+  const { data: user } = useQuery({
+    queryKey: ['user'],
+    queryFn: () => base44.auth.me(),
+  });
+
   const { data: archivedVouchers, isLoading } = useQuery({
-    queryKey: ['archived-vouchers'],
-    queryFn: () => base44.entities.Voucher.filter({ is_archived: true }, '-updated_date'),
+    queryKey: ['archived-vouchers', user?.family_id],
+    queryFn: () => base44.entities.Voucher.filter({ 
+      is_archived: true,
+      family_id: user?.family_id 
+    }, '-updated_date'),
     initialData: [],
+    enabled: !!user?.family_id,
   });
 
   const restoreVoucherMutation = useMutation({
     mutationFn: (id) => base44.entities.Voucher.update(id, { is_archived: false }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['archived-vouchers'] });
-      queryClient.invalidateQueries({ queryKey: ['vouchers'] });
+      queryClient.invalidateQueries({ queryKey: ['archived-vouchers', user?.family_id] });
+      queryClient.invalidateQueries({ queryKey: ['vouchers', user?.family_id] });
     },
   });
 
   const deleteVoucherMutation = useMutation({
     mutationFn: (id) => base44.entities.Voucher.delete(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['archived-vouchers'] });
+      queryClient.invalidateQueries({ queryKey: ['archived-vouchers', user?.family_id] });
     },
   });
 
@@ -59,7 +69,7 @@ export default function Archive() {
           </div>
           <div>
             <h1 className="text-3xl font-bold">ארכיון שוברים</h1>
-            <p className="text-gray-300">שוברים שנוצלו במלואם או שפג תוקפם</p>
+            <p className="text-gray-300">שוברים משפחתיים שנוצלו או שפג תוקפם</p>
           </div>
         </div>
       </div>
