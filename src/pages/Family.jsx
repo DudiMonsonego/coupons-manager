@@ -1,3 +1,4 @@
+
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -204,13 +205,14 @@ export default function Family() {
 
         <div className="grid md:grid-cols-2 gap-6">
           <Card className="border-none shadow-lg">
-            <CardHeader className="bg-gradient-to-r from-sky-500 to-teal-500 text-white rounded-t-2xl">
-              <CardTitle className="flex items-center gap-2">
-                <Plus className="w-5 h-5" />
-                צור משפחה חדשה
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-6">
+            <CardContent className="p-8 flex flex-col items-center justify-center space-y-4">
+              <div className="w-20 h-20 bg-gradient-to-br from-sky-400 to-teal-500 rounded-3xl flex items-center justify-center shadow-xl">
+                <Plus className="w-10 h-10 text-white" />
+              </div>
+              <div className="text-center">
+                <h3 className="text-xl font-bold text-gray-800 mb-2">צור משפחה חדשה</h3>
+                <p className="text-sm text-gray-600 mb-4">התחל קבוצה משפחתית חדשה</p>
+              </div>
               {!showCreateForm ? (
                 <Button
                   onClick={() => setShowCreateForm(true)}
@@ -220,15 +222,16 @@ export default function Family() {
                   צור משפחה
                 </Button>
               ) : (
-                <div className="space-y-4">
+                <div className="w-full space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="family-name">שם המשפחה</Label>
+                    <Label htmlFor="family-name" className="text-right block">שם המשפחה</Label>
                     <Input
                       id="family-name"
                       value={familyName}
                       onChange={(e) => setFamilyName(e.target.value)}
                       placeholder='לדוגמה: "משפחת כהן"'
-                      className="border-sky-200"
+                      className="border-sky-200 text-right"
+                      dir="rtl"
                     />
                   </div>
                   <div className="flex gap-2">
@@ -255,13 +258,14 @@ export default function Family() {
           </Card>
 
           <Card className="border-none shadow-lg">
-            <CardHeader className="bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-t-2xl">
-              <CardTitle className="flex items-center gap-2">
-                <Users className="w-5 h-5" />
-                הצטרף למשפחה קיימת
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-6">
+            <CardContent className="p-8 flex flex-col items-center justify-center space-y-4">
+              <div className="w-20 h-20 bg-gradient-to-br from-purple-400 to-pink-500 rounded-3xl flex items-center justify-center shadow-xl">
+                <Users className="w-10 h-10 text-white" />
+              </div>
+              <div className="text-center">
+                <h3 className="text-xl font-bold text-gray-800 mb-2">הצטרף למשפחה קיימת</h3>
+                <p className="text-sm text-gray-600 mb-4">הצטרף לקבוצה משפחתית קיימת</p>
+              </div>
               {!showJoinForm ? (
                 <Button
                   onClick={() => setShowJoinForm(true)}
@@ -271,17 +275,18 @@ export default function Family() {
                   הצטרף למשפחה
                 </Button>
               ) : (
-                <div className="space-y-4">
+                <div className="w-full space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="family-id">קוד המשפחה</Label>
+                    <Label htmlFor="family-id" className="text-right block">קוד המשפחה</Label>
                     <Input
                       id="family-id"
                       value={joinFamilyId}
                       onChange={(e) => setJoinFamilyId(e.target.value)}
                       placeholder="הזן את קוד המשפחה"
-                      className="border-purple-200"
+                      className="border-purple-200 text-right"
+                      dir="rtl"
                     />
-                    <p className="text-sm text-gray-500">
+                    <p className="text-xs text-gray-500 text-right">
                       קבל את קוד המשפחה ממנהל הקבוצה
                     </p>
                   </div>
@@ -328,17 +333,17 @@ export default function Family() {
             </div>
           </div>
           <div className="flex gap-2">
-            {isOwner ? (
+            {isOwner && (
               <Button
                 variant="outline"
                 onClick={() => setShowDeleteDialog(true)}
-                className="bg-red-500/20 text-white border-white/30 hover:bg-red-500/30 text-sm"
-                size="sm"
+                className="bg-red-500/20 text-white border-white/30 hover:bg-red-500/30"
               >
-                <Trash2 className="w-4 h-4 md:ml-2" />
-                <span className="hidden md:inline">מחק משפחה</span>
+                <Trash2 className="w-4 h-4 ml-2" />
+                מחק משפחה
               </Button>
-            ) : (
+            )}
+            {!isOwner && ( // Added back for non-owners
               <Button
                 variant="outline"
                 onClick={() => {
@@ -349,8 +354,8 @@ export default function Family() {
                 className="bg-white/20 text-white border-white/30 hover:bg-white/30 text-sm"
                 size="sm"
               >
-                <LogOut className="w-4 h-4 md:ml-2" />
-                <span className="hidden md:inline">עזוב משפחה</span>
+                <LogOut className="w-4 h-4 ml-2" />
+                עזוב משפחה
               </Button>
             )}
           </div>
@@ -359,16 +364,17 @@ export default function Family() {
 
       <Card className="border-none shadow-lg">
         <CardHeader className="bg-gray-800 text-white rounded-t-2xl">
-          <CardTitle>פרטי המשפחה</CardTitle>
+          <CardTitle className="text-right">פרטי המשפחה</CardTitle>
         </CardHeader>
         <CardContent className="p-6 space-y-4">
           <div>
-            <Label className="text-gray-600">קוד המשפחה (שתף עם אחרים)</Label>
+            <Label className="text-gray-600 text-right block">קוד המשפחה (שתף עם אחרים)</Label>
             <div className="flex gap-2 mt-2">
               <Input
                 value={familyGroup?.id || ""}
                 readOnly
-                className="font-mono bg-gray-50"
+                className="font-mono bg-gray-50 text-right"
+                dir="ltr"
               />
               <Button
                 variant="outline"
@@ -387,7 +393,7 @@ export default function Family() {
       {isOwner && (
         <Card className="border-none shadow-lg">
           <CardHeader className="bg-gradient-to-r from-sky-500 to-teal-500 text-white rounded-t-2xl">
-            <CardTitle className="flex items-center gap-2">
+            <CardTitle className="flex items-center gap-2 text-right">
               <Mail className="w-5 h-5" />
               הזמן בן משפחה
             </CardTitle>
@@ -399,7 +405,8 @@ export default function Family() {
                 value={inviteEmail}
                 onChange={(e) => setInviteEmail(e.target.value)}
                 placeholder="הזן כתובת אימייל"
-                className="border-sky-200"
+                className="border-sky-200 text-right"
+                dir="rtl"
               />
               <Button
                 onClick={() => sendInviteMutation.mutate(inviteEmail)}
@@ -415,7 +422,7 @@ export default function Family() {
 
       <Card className="border-none shadow-lg">
         <CardHeader>
-          <CardTitle>חברי המשפחה</CardTitle>
+          <CardTitle className="text-right">חברי המשפחה</CardTitle>
         </CardHeader>
         <CardContent className="p-6">
           <div className="space-y-3">
@@ -428,7 +435,7 @@ export default function Family() {
                   <div className="w-10 h-10 bg-gradient-to-br from-sky-400 to-teal-500 rounded-full flex items-center justify-center flex-shrink-0">
                     <UserIcon className="w-5 h-5 text-white" />
                   </div>
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1 text-right">
                     <p className="font-medium text-gray-800 truncate">{member.full_name}</p>
                     <p className="text-sm text-gray-500 truncate">{member.email}</p>
                   </div>

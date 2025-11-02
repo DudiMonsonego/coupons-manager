@@ -33,7 +33,6 @@ export default function ManualForm({ onSubmit, isLoading, initialData, user }) {
     code: "",
     notes: "",
     image_url: "",
-    is_family_coupon: false,
   });
   const [uploading, setUploading] = useState(false);
 
@@ -59,7 +58,7 @@ export default function ManualForm({ onSubmit, isLoading, initialData, user }) {
     e.preventDefault();
     onSubmit({
       ...formData,
-      value: formData.value ? parseFloat(formData.value) : 0,
+      value: formData.value ? parseFloat(formData.value) : undefined,
       cost: formData.cost ? parseFloat(formData.cost) : undefined,
       used_amount: formData.is_partial && formData.used_amount ? parseFloat(formData.used_amount) : 0,
     });
@@ -82,7 +81,7 @@ export default function ManualForm({ onSubmit, isLoading, initialData, user }) {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="category" className="text-right block">קטגוריה *</Label>
+          <Label htmlFor="category" className="text-right block">קטגוריה</Label>
           <Select value={formData.category} onValueChange={(value) => handleChange("category", value)}>
             <SelectTrigger className="border-sky-200">
               <SelectValue />
@@ -98,7 +97,7 @@ export default function ManualForm({ onSubmit, isLoading, initialData, user }) {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="value" className="text-right block">שווי הקופון (ש"ח) *</Label>
+          <Label htmlFor="value" className="text-right block">שווי הקופון (ש"ח)</Label>
           <Input
             id="value"
             type="number"
@@ -106,10 +105,10 @@ export default function ManualForm({ onSubmit, isLoading, initialData, user }) {
             value={formData.value}
             onChange={(e) => handleChange("value", e.target.value)}
             placeholder="0"
-            required
             className="border-sky-200 text-right"
             dir="rtl"
           />
+          <p className="text-xs text-gray-500 text-right">אופציונלי - השאר ריק אם מדובר במוצר</p>
         </div>
 
         <div className="space-y-2">
@@ -180,21 +179,6 @@ export default function ManualForm({ onSubmit, isLoading, initialData, user }) {
           )}
         </div>
       </div>
-
-      {user?.family_group_id && (
-        <div className="bg-purple-50 rounded-lg p-4 border border-purple-200 text-right">
-          <div className="flex items-center gap-2">
-            <Checkbox
-              id="is_family_coupon"
-              checked={formData.is_family_coupon}
-              onCheckedChange={(checked) => handleChange("is_family_coupon", checked)}
-            />
-            <Label htmlFor="is_family_coupon" className="font-medium cursor-pointer">
-              שובר משפחתי (יהיה זמין לכל בני המשפחה)
-            </Label>
-          </div>
-        </div>
-      )}
 
       <div className="space-y-4 bg-sky-50 rounded-lg p-4 border border-sky-200 text-right">
         <div className="flex items-center gap-2">

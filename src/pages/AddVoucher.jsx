@@ -1,3 +1,4 @@
+
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
@@ -81,7 +82,7 @@ export default function AddVoucher() {
                 className="flex flex-col items-center justify-center gap-1 md:gap-2 h-auto py-2 md:py-3 px-1 md:px-2 text-xs md:text-sm"
               >
                 <MessageSquare className="w-4 h-4 flex-shrink-0" />
-                <span className="text-center leading-tight">SMS <br className="md:hidden" />זיהוי </span>
+                <span className="text-center leading-tight">זיהוי<br className="md:hidden" /> מ-SMS</span>
               </TabsTrigger>
             </TabsList>
 

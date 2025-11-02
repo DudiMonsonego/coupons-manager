@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -37,8 +38,8 @@ export default function Dashboard() {
     initialData: [],
   });
 
-  const deleteVoucherMutation = useMutation({
-    mutationFn: (id) => base44.entities.Voucher.delete(id),
+  const archiveVoucherMutation = useMutation({
+    mutationFn: (id) => base44.entities.Voucher.update(id, { is_archived: true }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['vouchers'] });
     },
@@ -183,7 +184,7 @@ export default function Dashboard() {
                 key={voucher.id}
                 voucher={voucher}
                 viewMode={viewMode}
-                onDelete={() => deleteVoucherMutation.mutate(voucher.id)}
+                onDelete={() => archiveVoucherMutation.mutate(voucher.id)}
               />
             ))}
           </div>
