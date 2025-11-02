@@ -64,38 +64,38 @@ export default function AddVoucher() {
         </CardHeader>
         <CardContent className="p-6">
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="grid w-full grid-cols-4 mb-8">
-              <TabsTrigger value="manual" className="gap-2">
-                <Edit3 className="w-4 h-4" />
-                הזנה ידנית
+            <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 gap-2 h-auto bg-gray-100 p-2">
+              <TabsTrigger value="manual" className="gap-2 flex-col md:flex-row h-auto py-3 text-xs md:text-sm whitespace-normal">
+                <Edit3 className="w-4 h-4 flex-shrink-0" />
+                <span className="text-center">הזנה ידנית</span>
               </TabsTrigger>
-              <TabsTrigger value="image" className="gap-2">
-                <ImageIcon className="w-4 h-4" />
-                העלאת תמונה
+              <TabsTrigger value="image" className="gap-2 flex-col md:flex-row h-auto py-3 text-xs md:text-sm whitespace-normal">
+                <ImageIcon className="w-4 h-4 flex-shrink-0" />
+                <span className="text-center">העלאת תמונה</span>
               </TabsTrigger>
-              <TabsTrigger value="barcode" className="gap-2">
-                <Barcode className="w-4 h-4" />
-                סריקת ברקוד
+              <TabsTrigger value="barcode" className="gap-2 flex-col md:flex-row h-auto py-3 text-xs md:text-sm whitespace-normal">
+                <Barcode className="w-4 h-4 flex-shrink-0" />
+                <span className="text-center">סריקת ברקוד</span>
               </TabsTrigger>
-              <TabsTrigger value="sms" className="gap-2">
-                <MessageSquare className="w-4 h-4" />
-                זיהוי מ-SMS
+              <TabsTrigger value="sms" className="gap-2 flex-col md:flex-row h-auto py-3 text-xs md:text-sm whitespace-normal">
+                <MessageSquare className="w-4 h-4 flex-shrink-0" />
+                <span className="text-center">זיהוי מ-SMS</span>
               </TabsTrigger>
             </TabsList>
 
-            <TabsContent value="manual">
+            <TabsContent value="manual" className="mt-6">
               <ManualForm onSubmit={handleSubmit} isLoading={createVoucherMutation.isPending} user={user} />
             </TabsContent>
 
-            <TabsContent value="image">
+            <TabsContent value="image" className="mt-6">
               <ImageUpload onSubmit={handleSubmit} isLoading={createVoucherMutation.isPending} user={user} />
             </TabsContent>
 
-            <TabsContent value="barcode">
+            <TabsContent value="barcode" className="mt-6">
               <BarcodeScanner onSubmit={handleSubmit} isLoading={createVoucherMutation.isPending} user={user} />
             </TabsContent>
 
-            <TabsContent value="sms">
+            <TabsContent value="sms" className="mt-6">
               <SmsUpload onSubmit={handleSubmit} isLoading={createVoucherMutation.isPending} user={user} />
             </TabsContent>
           </Tabs>

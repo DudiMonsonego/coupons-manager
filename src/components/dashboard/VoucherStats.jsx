@@ -1,6 +1,7 @@
 import React from "react";
 import { Card, CardContent } from "@/components/ui/card";
-import { Ticket, DollarSign, AlertCircle, CheckCircle } from "lucide-react";
+import { Ticket, DollarSign, AlertCircle, TrendingDown } from "lucide-react";
+import { differenceInDays } from "date-fns";
 
 const categoryNames = {
   food: "מזון",
@@ -22,14 +23,21 @@ export default function VoucherStats({ vouchers }) {
   const unusedCount = vouchers.filter(v => v.status === 'unused').length;
   const partiallyUsedCount = vouchers.filter(v => v.status === 'partially_used').length;
 
-  const categoryBreakdown = vouchers.reduce((acc, v) => {
-    if (v.status !== 'expired' && v.status !== 'fully_used') {
-      acc[v.category] = (acc[v.category] || 0) + 1;
-    }
-    return acc;
-  }, {});
+  // Calculate expiring soon
+  const today = new Date();
+  const expiringSoonCount = vouchers.filter(v => {
+    if (v.status === 'expired' || v.status === 'fully_used') return false;
+    const daysUntilExpiry = differenceInDays(new Date(v.expiry_date), today);
+    return daysUntilExpiry >= 0 && daysUntilExpiry <= 30;
+  }).length;
 
-  const topCategory = Object.entries(categoryBreakdown).sort((a, b) => b[1] - a[1])[0];
+  // Calculate total savings (difference between cost and value)
+  const totalSavings = vouchers.reduce((sum, v) => {
+    if (v.cost && v.value) {
+      return sum + (v.value - v.cost);
+    }
+    return sum;
+  }, 0);
 
   const stats = [
     {
@@ -47,16 +55,16 @@ export default function VoucherStats({ vouchers }) {
       bgColor: "bg-emerald-50",
     },
     {
-      title: "שוברים שלמים",
-      value: unusedCount,
-      icon: CheckCircle,
-      color: "from-teal-400 to-teal-600",
-      bgColor: "bg-teal-50",
+      title: "פוקעים בקרוב",
+      value: expiringSoonCount,
+      icon: AlertCircle,
+      color: "from-orange-400 to-orange-600",
+      bgColor: "bg-orange-50",
     },
     {
-      title: "קטגוריה מובילה",
-      value: topCategory ? categoryNames[topCategory[0]] : "-",
-      icon: AlertCircle,
+      title: "חסכת עד כה",
+      value: totalSavings > 0 ? `₪${totalSavings.toLocaleString()}` : "-",
+      icon: TrendingDown,
       color: "from-purple-400 to-purple-600",
       bgColor: "bg-purple-50",
     },

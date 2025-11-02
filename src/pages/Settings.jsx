@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Save, Bell, Globe, LogOut } from "lucide-react";
+import { Save, Bell, Globe, LogOut, User as UserIcon } from "lucide-react";
 import { toast } from "sonner";
 
 export default function Settings() {
@@ -16,18 +16,29 @@ export default function Settings() {
     notification_frequency: "week",
     language: "he",
   });
+  const [profileData, setProfileData] = useState({
+    full_name: "",
+    email: "",
+  });
 
   const { data: user, isLoading } = useQuery({
     queryKey: ['user'],
     queryFn: () => base44.auth.me(),
-    onSuccess: (data) => {
-      setSettings({
-        notification_email: data.notification_email || data.email || "",
-        notification_frequency: data.notification_frequency || "week",
-        language: data.language || "he",
-      });
-    },
   });
+
+  useEffect(() => {
+    if (user) {
+      setSettings({
+        notification_email: user.notification_email || user.email || "",
+        notification_frequency: user.notification_frequency || "week",
+        language: user.language || "he",
+      });
+      setProfileData({
+        full_name: user.full_name || "",
+        email: user.email || "",
+      });
+    }
+  }, [user]);
 
   const updateSettingsMutation = useMutation({
     mutationFn: (data) => base44.auth.updateMe(data),
@@ -37,8 +48,20 @@ export default function Settings() {
     },
   });
 
-  const handleSave = () => {
+  const updateProfileMutation = useMutation({
+    mutationFn: (data) => base44.auth.updateMe(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['user'] });
+      toast.success("פרטי החשבון עודכנו בהצלחה");
+    },
+  });
+
+  const handleSaveSettings = () => {
     updateSettingsMutation.mutate(settings);
+  };
+
+  const handleSaveProfile = () => {
+    updateProfileMutation.mutate(profileData);
   };
 
   const handleLogout = () => {
@@ -59,6 +82,60 @@ export default function Settings() {
         <h1 className="text-3xl font-bold text-gray-800 mb-2">הגדרות</h1>
         <p className="text-gray-600">נהל את ההעדפות והחשבון שלך</p>
       </div>
+
+      <Card className="border-none shadow-lg">
+        <CardHeader className="bg-gradient-to-r from-indigo-500 to-purple-500 text-white rounded-t-2xl">
+          <CardTitle className="flex items-center gap-2">
+            <UserIcon className="w-5 h-5" />
+            פרטי חשבון
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="p-6 space-y-6">
+          <div className="space-y-2">
+            <Label htmlFor="full_name">שם מלא</Label>
+            <Input
+              id="full_name"
+              value={profileData.full_name}
+              onChange={(e) => setProfileData({ ...profileData, full_name: e.target.value })}
+              placeholder="השם המלא שלך"
+              className="border-indigo-200"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="email">כתובת אימייל</Label>
+            <Input
+              id="email"
+              type="email"
+              value={profileData.email}
+              onChange={(e) => setProfileData({ ...profileData, email: e.target.value })}
+              placeholder="your@email.com"
+              className="border-indigo-200"
+            />
+            <p className="text-sm text-gray-500">
+              זו כתובת האימייל שלך למשתמש בחשבון
+            </p>
+          </div>
+
+          <Button
+            onClick={handleSaveProfile}
+            disabled={updateProfileMutation.isPending}
+            className="w-full bg-gradient-to-r from-indigo-500 to-purple-500"
+          >
+            {updateProfileMutation.isPending ? (
+              <>
+                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin ml-2" />
+                שומר...
+              </>
+            ) : (
+              <>
+                <Save className="w-5 h-5 ml-2" />
+                שמור שינויים
+              </>
+            )}
+          </Button>
+        </CardContent>
+      </Card>
 
       <Card className="border-none shadow-lg">
         <CardHeader className="bg-gradient-to-r from-sky-500 to-teal-500 text-white rounded-t-2xl">
@@ -99,6 +176,24 @@ export default function Settings() {
               </SelectContent>
             </Select>
           </div>
+
+          <Button
+            onClick={handleSaveSettings}
+            disabled={updateSettingsMutation.isPending}
+            className="w-full bg-gradient-to-r from-sky-500 to-teal-500"
+          >
+            {updateSettingsMutation.isPending ? (
+              <>
+                <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin ml-2" />
+                שומר...
+              </>
+            ) : (
+              <>
+                <Save className="w-5 h-5 ml-2" />
+                שמור שינויים
+              </>
+            )}
+          </Button>
         </CardContent>
       </Card>
 
@@ -130,17 +225,9 @@ export default function Settings() {
 
       <Card className="border-none shadow-lg">
         <CardHeader className="bg-gray-800 text-white rounded-t-2xl">
-          <CardTitle>פרטי חשבון</CardTitle>
+          <CardTitle>מידע נוסף</CardTitle>
         </CardHeader>
         <CardContent className="p-6 space-y-4">
-          <div>
-            <Label>שם מלא</Label>
-            <p className="text-lg font-medium mt-1">{user?.full_name}</p>
-          </div>
-          <div>
-            <Label>אימייל</Label>
-            <p className="text-lg font-medium mt-1">{user?.email}</p>
-          </div>
           <div>
             <Label>תפקיד</Label>
             <p className="text-lg font-medium mt-1">{user?.role === 'admin' ? 'מנהל' : 'משתמש'}</p>
@@ -148,36 +235,15 @@ export default function Settings() {
         </CardContent>
       </Card>
 
-      <div className="flex gap-3">
-        <Button
-          onClick={handleSave}
-          disabled={updateSettingsMutation.isPending}
-          size="lg"
-          className="flex-1 bg-gradient-to-r from-sky-500 to-teal-500 hover:from-sky-600 hover:to-teal-600"
-        >
-          {updateSettingsMutation.isPending ? (
-            <>
-              <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin ml-2" />
-              שומר...
-            </>
-          ) : (
-            <>
-              <Save className="w-5 h-5 ml-2" />
-              שמור שינויים
-            </>
-          )}
-        </Button>
-        
-        <Button
-          onClick={handleLogout}
-          variant="outline"
-          size="lg"
-          className="gap-2"
-        >
-          <LogOut className="w-5 h-5" />
-          התנתק
-        </Button>
-      </div>
+      <Button
+        onClick={handleLogout}
+        variant="outline"
+        size="lg"
+        className="w-full gap-2 border-red-200 text-red-600 hover:bg-red-50"
+      >
+        <LogOut className="w-5 h-5" />
+        התנתק מהחשבון
+      </Button>
     </div>
   );
 }

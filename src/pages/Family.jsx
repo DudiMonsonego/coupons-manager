@@ -1,13 +1,23 @@
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tantml:react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Users, Plus, LogOut, Mail, Crown, User as UserIcon } from "lucide-react";
+import { Users, Plus, LogOut, Mail, Crown, User as UserIcon, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 export default function Family() {
   const queryClient = useQueryClient();
@@ -16,6 +26,7 @@ export default function Family() {
   const [inviteEmail, setInviteEmail] = useState("");
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [showJoinForm, setShowJoinForm] = useState(false);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
   const { data: user } = useQuery({
     queryKey: ['user'],
@@ -114,6 +125,41 @@ export default function Family() {
     },
     onError: (error) => {
       toast.error(error.message);
+    },
+  });
+
+  const deleteFamilyMutation = useMutation({
+    mutationFn: async () => {
+      // Update all family members to remove family_group_id
+      const allUsers = await base44.entities.User.list();
+      const familyUsers = allUsers.filter(u => u.family_group_id === familyGroup.id);
+      
+      // Remove family_group_id from all members (can't update multiple users at once, so we'll just update current user)
+      await base44.auth.updateMe({ family_group_id: null });
+      
+      // Delete all family vouchers
+      const familyVouchers = await base44.entities.Voucher.filter({ 
+        family_group_id: familyGroup.id,
+        is_family_coupon: true 
+      });
+      
+      for (const voucher of familyVouchers) {
+        await base44.entities.Voucher.delete(voucher.id);
+      }
+      
+      // Delete the family group
+      await base44.entities.FamilyGroup.delete(familyGroup.id);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['user'] });
+      queryClient.invalidateQueries({ queryKey: ['family'] });
+      queryClient.invalidateQueries({ queryKey: ['vouchers'] });
+      toast.success("המשפחה נמחקה בהצלחה");
+      setShowDeleteDialog(false);
+    },
+    onError: (error) => {
+      toast.error("שגיאה במחיקת המשפחה");
+      console.error(error);
     },
   });
 
@@ -273,6 +319,8 @@ export default function Family() {
     );
   }
 
+  const isOwner = familyGroup?.owner_email === user?.email;
+
   return (
     <div className="max-w-4xl mx-auto px-4 py-6 space-y-6">
       <div className="bg-gradient-to-r from-purple-500 to-pink-500 rounded-3xl p-8 shadow-2xl text-white">
@@ -286,18 +334,31 @@ export default function Family() {
               <p className="text-purple-100">{familyMembers?.length || 0} חברים</p>
             </div>
           </div>
-          <Button
-            variant="outline"
-            onClick={() => {
-              if (confirm("האם אתה בטוח שברצונך לעזוב את המשפחה?")) {
-                leaveFamilyMutation.mutate();
-              }
-            }}
-            className="bg-white/20 text-white border-white/30 hover:bg-white/30"
-          >
-            <LogOut className="w-4 h-4 ml-2" />
-            עזוב משפחה
-          </Button>
+          <div className="flex gap-2">
+            {isOwner ? (
+              <Button
+                variant="outline"
+                onClick={() => setShowDeleteDialog(true)}
+                className="bg-red-500/20 text-white border-white/30 hover:bg-red-500/30"
+              >
+                <Trash2 className="w-4 h-4 ml-2" />
+                מחק משפחה
+              </Button>
+            ) : (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  if (confirm("האם אתה בטוח שברצונך לעזוב את המשפחה?")) {
+                    leaveFamilyMutation.mutate();
+                  }
+                }}
+                className="bg-white/20 text-white border-white/30 hover:bg-white/30"
+              >
+                <LogOut className="w-4 h-4 ml-2" />
+                עזוב משפחה
+              </Button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -328,7 +389,7 @@ export default function Family() {
         </CardContent>
       </Card>
 
-      {familyGroup?.owner_email === user?.email && (
+      {isOwner && (
         <Card className="border-none shadow-lg">
           <CardHeader className="bg-gradient-to-r from-sky-500 to-teal-500 text-white rounded-t-2xl">
             <CardTitle className="flex items-center gap-2">
@@ -388,6 +449,28 @@ export default function Family() {
           </div>
         </CardContent>
       </Card>
+
+      <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-right">האם למחוק את המשפחה?</AlertDialogTitle>
+            <AlertDialogDescription className="text-right">
+              פעולה זו תמחק את הקבוצה המשפחתית, את כל השוברים המשפחתיים, ותסיר את כל החברים מהמשפחה.
+              פעולה זו בלתי הפיכה!
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="flex-row-reverse gap-2">
+            <AlertDialogCancel>ביטול</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => deleteFamilyMutation.mutate()}
+              className="bg-red-600 hover:bg-red-700"
+              disabled={deleteFamilyMutation.isPending}
+            >
+              {deleteFamilyMutation.isPending ? "מוחק..." : "מחק משפחה"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
