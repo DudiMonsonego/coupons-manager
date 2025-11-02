@@ -6,7 +6,7 @@ import { MessageSquare, Sparkles } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import ManualForm from "./ManualForm";
 
-export default function SmsUpload({ onSubmit, isLoading }) {
+export default function SmsUpload({ onSubmit, isLoading, user }) {
   const [smsText, setSmsText] = useState("");
   const [extractedData, setExtractedData] = useState(null);
   const [processing, setProcessing] = useState(false);
@@ -50,8 +50,9 @@ ${smsText}
           ...result,
           category: result.category || "other",
           is_partial: false,
-          used_amount: 0,
+          used_amount: "",
           notes: result.notes || smsText,
+          is_family_coupon: false,
         });
       } else {
         throw new Error("לא הצלחנו לחלץ את הפרטים מהטקסט");
@@ -70,7 +71,7 @@ ${smsText}
         <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-6">
           <p className="text-green-800 font-medium">✓ הנתונים חולצו בהצלחה! אנא בדוק ותקן במידת הצורך.</p>
         </div>
-        <ManualForm onSubmit={onSubmit} isLoading={isLoading} initialData={extractedData} />
+        <ManualForm onSubmit={onSubmit} isLoading={isLoading} initialData={extractedData} user={user} />
       </div>
     );
   }
@@ -83,7 +84,7 @@ ${smsText}
             <MessageSquare className="w-6 h-6 text-white" />
           </div>
           <div>
-            <h3 className="font-bold text-gray-800 mb-2">העתק הודעת SMS</h3>
+            <h3 className="font-bold text-gray-800 mb-2">זיהוי מ-SMS</h3>
             <p className="text-sm text-gray-600">
               העתק את תוכן הודעת ה-SMS שקיבלת עם פרטי השובר, ואנחנו נזהה אוטומטית את הפרטים
             </p>

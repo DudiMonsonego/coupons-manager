@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,6 +16,12 @@ export default function AddVoucher() {
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState("manual");
 
+  const { data: user } = useQuery({
+    queryKey: ['user'],
+    queryFn: () => base44.auth.me(),
+    initialData: null,
+  });
+
   const createVoucherMutation = useMutation({
     mutationFn: (data) => base44.entities.Voucher.create(data),
     onSuccess: () => {
@@ -29,11 +35,23 @@ export default function AddVoucher() {
       ? voucherData.value - (voucherData.used_amount || 0)
       : voucherData.value;
     
-    await createVoucherMutation.mutateAsync({
+    const dataToSave = {
       ...voucherData,
       remaining_amount: remaining,
       status: remaining === 0 ? 'fully_used' : (voucherData.used_amount > 0 ? 'partially_used' : 'unused'),
-    });
+    };
+
+    // If it's a family coupon, set family_group_id and is_family_coupon
+    if (voucherData.is_family_coupon && user?.family_group_id) {
+      dataToSave.family_group_id = user.family_group_id;
+      dataToSave.is_family_coupon = true;
+    } else {
+      // If it's a personal coupon, set owner_email
+      dataToSave.owner_email = user?.email;
+      dataToSave.is_family_coupon = false;
+    }
+
+    await createVoucherMutation.mutateAsync(dataToSave);
   };
 
   return (
@@ -56,20 +74,20 @@ export default function AddVoucher() {
               </TabsTrigger>
               <TabsTrigger value="sms" className="gap-2">
                 <MessageSquare className="w-4 h-4" />
-                מ-SMS
+                זיהוי מ-SMS
               </TabsTrigger>
             </TabsList>
 
             <TabsContent value="manual">
-              <ManualForm onSubmit={handleSubmit} isLoading={createVoucherMutation.isPending} />
+              <ManualForm onSubmit={handleSubmit} isLoading={createVoucherMutation.isPending} user={user} />
             </TabsContent>
 
             <TabsContent value="image">
-              <ImageUpload onSubmit={handleSubmit} isLoading={createVoucherMutation.isPending} />
+              <ImageUpload onSubmit={handleSubmit} isLoading={createVoucherMutation.isPending} user={user} />
             </TabsContent>
 
             <TabsContent value="sms">
-              <SmsUpload onSubmit={handleSubmit} isLoading={createVoucherMutation.isPending} />
+              <SmsUpload onSubmit={handleSubmit} isLoading={createVoucherMutation.isPending} user={user} />
             </TabsContent>
           </Tabs>
         </CardContent>

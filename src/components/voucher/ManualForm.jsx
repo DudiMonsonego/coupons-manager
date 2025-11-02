@@ -5,7 +5,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Save, Upload } from "lucide-react";
+import { Save } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 
 const categoryNames = {
@@ -19,7 +19,7 @@ const categoryNames = {
   other: "אחר"
 };
 
-export default function ManualForm({ onSubmit, isLoading, initialData }) {
+export default function ManualForm({ onSubmit, isLoading, initialData, user }) {
   const [formData, setFormData] = useState(initialData || {
     name: "",
     category: "other",
@@ -27,11 +27,12 @@ export default function ManualForm({ onSubmit, isLoading, initialData }) {
     cost: "",
     tag: "",
     is_partial: false,
-    used_amount: 0,
+    used_amount: "",
     expiry_date: "",
     code: "",
     notes: "",
     image_url: "",
+    is_family_coupon: false,
   });
   const [uploading, setUploading] = useState(false);
 
@@ -57,9 +58,9 @@ export default function ManualForm({ onSubmit, isLoading, initialData }) {
     e.preventDefault();
     onSubmit({
       ...formData,
-      value: parseFloat(formData.value),
+      value: formData.value ? parseFloat(formData.value) : 0,
       cost: formData.cost ? parseFloat(formData.cost) : undefined,
-      used_amount: formData.is_partial ? parseFloat(formData.used_amount || 0) : 0,
+      used_amount: formData.is_partial && formData.used_amount ? parseFloat(formData.used_amount) : 0,
     });
   };
 
@@ -99,10 +100,10 @@ export default function ManualForm({ onSubmit, isLoading, initialData }) {
           <Input
             id="value"
             type="number"
-            step="0.01"
+            step="any"
             value={formData.value}
             onChange={(e) => handleChange("value", e.target.value)}
-            placeholder="0.00"
+            placeholder="0"
             required
             className="border-sky-200"
           />
@@ -113,10 +114,10 @@ export default function ManualForm({ onSubmit, isLoading, initialData }) {
           <Input
             id="cost"
             type="number"
-            step="0.01"
+            step="any"
             value={formData.cost}
             onChange={(e) => handleChange("cost", e.target.value)}
-            placeholder="0.00"
+            placeholder="0"
             className="border-sky-200"
           />
         </div>
@@ -174,6 +175,21 @@ export default function ManualForm({ onSubmit, isLoading, initialData }) {
         </div>
       </div>
 
+      {user?.family_group_id && (
+        <div className="bg-purple-50 rounded-lg p-4 border border-purple-200">
+          <div className="flex items-center gap-2">
+            <Checkbox
+              id="is_family_coupon"
+              checked={formData.is_family_coupon}
+              onCheckedChange={(checked) => handleChange("is_family_coupon", checked)}
+            />
+            <Label htmlFor="is_family_coupon" className="font-medium cursor-pointer">
+              שובר משפחתי (יהיה זמין לכל בני המשפחה)
+            </Label>
+          </div>
+        </div>
+      )}
+
       <div className="space-y-4 bg-sky-50 rounded-lg p-4 border border-sky-200">
         <div className="flex items-center gap-2">
           <Checkbox
@@ -192,15 +208,15 @@ export default function ManualForm({ onSubmit, isLoading, initialData }) {
             <Input
               id="used_amount"
               type="number"
-              step="0.01"
+              step="any"
               value={formData.used_amount}
               onChange={(e) => handleChange("used_amount", e.target.value)}
-              placeholder="0.00"
+              placeholder="0"
               className="border-sky-200 bg-white"
             />
-            {formData.value && formData.used_amount > 0 && (
+            {formData.value && formData.used_amount && parseFloat(formData.used_amount) > 0 && (
               <p className="text-sm text-gray-600">
-                יתרה: ₪{(parseFloat(formData.value) - parseFloat(formData.used_amount || 0)).toFixed(2)}
+                יתרה: ₪{(parseFloat(formData.value) - parseFloat(formData.used_amount)).toFixed(2)}
               </p>
             )}
           </div>

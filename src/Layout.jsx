@@ -1,7 +1,7 @@
 import React from "react";
 import { Link, useLocation } from "react-router-dom";
 import { createPageUrl } from "@/utils";
-import { Home, Plus, Settings, Archive, Ticket } from "lucide-react";
+import { Home, Plus, Settings, Archive, Ticket, Users } from "lucide-react";
 
 export default function Layout({ children, currentPageName }) {
   const location = useLocation();
@@ -9,6 +9,7 @@ export default function Layout({ children, currentPageName }) {
   const navItems = [
     { name: "בית", url: createPageUrl("Dashboard"), icon: Home },
     { name: "הוסף", url: createPageUrl("AddVoucher"), icon: Plus },
+    { name: "משפחה", url: createPageUrl("Family"), icon: Users },
     { name: "ארכיון", url: createPageUrl("Archive"), icon: Archive },
     { name: "הגדרות", url: createPageUrl("Settings"), icon: Settings },
   ];
@@ -25,6 +26,16 @@ export default function Layout({ children, currentPageName }) {
             --primary-700: #0e7490;
             --secondary-500: #10b981;
             --secondary-600: #059669;
+          }
+          
+          input[type="number"]::-webkit-inner-spin-button,
+          input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+          }
+          
+          input[type="number"] {
+            -moz-appearance: textfield;
           }
         `}
       </style>
@@ -78,7 +89,7 @@ export default function Layout({ children, currentPageName }) {
             <Link
               key={item.name}
               to={item.url}
-              className={`flex flex-col items-center gap-1 px-4 py-2 rounded-xl transition-all duration-200 ${
+              className={`flex flex-col items-center gap-1 px-3 py-2 rounded-xl transition-all duration-200 ${
                 location.pathname === item.url
                   ? "text-sky-600 bg-sky-50"
                   : "text-gray-500"

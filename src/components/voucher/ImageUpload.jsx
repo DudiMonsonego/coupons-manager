@@ -4,7 +4,7 @@ import { Upload, Camera, Loader2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import ManualForm from "./ManualForm";
 
-export default function ImageUpload({ onSubmit, isLoading }) {
+export default function ImageUpload({ onSubmit, isLoading, user }) {
   const [extractedData, setExtractedData] = useState(null);
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState(null);
@@ -40,7 +40,8 @@ export default function ImageUpload({ onSubmit, isLoading }) {
           image_url: file_url,
           category: result.output.category || "other",
           is_partial: false,
-          used_amount: 0,
+          used_amount: "",
+          is_family_coupon: false,
         });
       } else {
         throw new Error("לא הצלחנו לחלץ את הנתונים מהתמונה");
@@ -59,7 +60,7 @@ export default function ImageUpload({ onSubmit, isLoading }) {
         <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-6">
           <p className="text-green-800 font-medium">✓ הנתונים חולצו בהצלחה! אנא בדוק ותקן במידת הצורך.</p>
         </div>
-        <ManualForm onSubmit={onSubmit} isLoading={isLoading} initialData={extractedData} />
+        <ManualForm onSubmit={onSubmit} isLoading={isLoading} initialData={extractedData} user={user} />
       </div>
     );
   }
