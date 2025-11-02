@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -13,6 +14,8 @@ import VoucherStats from "../components/dashboard/VoucherStats";
 import ExpiringVouchers from "../components/dashboard/ExpiringVouchers";
 import VoucherCard from "../components/dashboard/VoucherCard";
 import VoucherFilters from "../components/dashboard/VoucherFilters";
+import TermsDialog from "../components/auth/TermsDialog";
+import PinDialog from "../components/auth/PinDialog";
 
 export default function Dashboard() {
   const queryClient = useQueryClient();
@@ -25,12 +28,64 @@ export default function Dashboard() {
     maxValue: undefined,
     expiryDays: undefined,
   });
+  const [showTerms, setShowTerms] = useState(false);
+  const [showPin, setShowPin] = useState(false);
+  const [pinVerified, setPinVerified] = useState(false);
 
   const { data: user } = useQuery({
     queryKey: ['user'],
     queryFn: () => base44.auth.me(),
     initialData: null,
   });
+
+  // Check terms acceptance
+  useEffect(() => {
+    if (user && !user.terms_accepted) {
+      setShowTerms(true);
+    }
+  }, [user]);
+
+  // Check PIN requirement
+  useEffect(() => {
+    if (user && user.terms_accepted && user.require_pin && !pinVerified) {
+      setShowPin(true);
+    }
+  }, [user, pinVerified]);
+
+  const acceptTermsMutation = useMutation({
+    mutationFn: async () => {
+      await base44.auth.updateMe({
+        terms_accepted: true,
+        terms_accepted_date: new Date().toISOString(),
+      });
+      
+      await base44.entities.TermsAcceptance.create({
+        user_email: user.email,
+        version: "1.0",
+        accepted_date: new Date().toISOString(),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['user'] });
+      setShowTerms(false);
+      toast.success("תנאי השימוש אושרו בהצלחה");
+    },
+  });
+
+  const handleTermsDecline = () => {
+    toast.error("חובה לאשר את תנאי השימוש");
+    base44.auth.logout();
+  };
+
+  const handlePinVerify = async (pin) => {
+    if (user.pin_code === pin) {
+      setPinVerified(true);
+      setShowPin(false);
+      toast.success("אומת בהצלחה");
+    } else {
+      toast.error("קוד PIN שגוי");
+    }
+  };
 
   // Initialize family for new users
   useEffect(() => {
@@ -50,7 +105,7 @@ export default function Dashboard() {
           await base44.entities.FamilyInvitation.update(invitation.id, { status: 'accepted' });
           await base44.auth.updateMe({
             family_id: invitation.family_id,
-            role: 'member',
+            role: 'editor',
           });
           queryClient.invalidateQueries({ queryKey: ['user'] });
           toast.success("הצטרפת למשפחה בהצלחה!");
@@ -67,7 +122,7 @@ export default function Dashboard() {
 
         await base44.auth.updateMe({
           family_id: family.id,
-          role: 'admin',
+          role: 'owner',
         });
 
         queryClient.invalidateQueries({ queryKey: ['user'] });
@@ -87,7 +142,7 @@ export default function Dashboard() {
       family_id: user?.family_id 
     }, '-created_date'),
     initialData: [],
-    enabled: !!user?.family_id,
+    enabled: !!user?.family_id && (!user?.require_pin || pinVerified),
   });
 
   const archiveVoucherMutation = useMutation({
@@ -135,19 +190,49 @@ export default function Dashboard() {
 
   const activeVouchersCount = allVouchers.filter(v => v.status === 'unused').length;
 
-  if (!user?.family_id) {
+  if (!user?.family_id || (user?.require_pin && !pinVerified)) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
           <div className="w-16 h-16 border-4 border-sky-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-gray-600">מקים את המשפחה שלך...</p>
+          <p className="text-gray-600">
+            {!user?.family_id ? "מקים את המשפחה שלך..." : "ממתין לאימות PIN..."}
+          </p>
         </div>
+        <TermsDialog
+          open={showTerms}
+          onAccept={() => acceptTermsMutation.mutate()}
+          onDecline={handleTermsDecline}
+        />
+        <PinDialog
+          open={showPin}
+          mode="verify"
+          onVerify={handlePinVerify}
+          onCancel={() => {}}
+        />
       </div>
     );
   }
 
+  // Check permissions
+  const canAddVoucher = ['owner', 'admin', 'editor'].includes(user?.role);
+  const canDeleteVoucher = ['owner', 'admin'].includes(user?.role);
+
   return (
     <div className="max-w-7xl mx-auto px-4 py-6 space-y-6">
+      <TermsDialog
+        open={showTerms}
+        onAccept={() => acceptTermsMutation.mutate()}
+        onDecline={handleTermsDecline}
+      />
+
+      <PinDialog
+        open={showPin}
+        mode="verify"
+        onVerify={handlePinVerify}
+        onCancel={() => {}}
+      />
+
       <div className="relative overflow-hidden bg-gradient-to-br from-sky-500 via-teal-500 to-emerald-500 rounded-3xl p-6 md:p-8 shadow-2xl">
         <div className="relative z-10 text-right">
           <h2 className="text-2xl md:text-3xl lg:text-4xl font-bold text-white mb-3">
@@ -156,12 +241,14 @@ export default function Dashboard() {
           <p className="text-sky-50 text-base md:text-lg mb-6">
             יש לך {activeVouchersCount} שוברים פעילים במשפחה
           </p>
-          <Link to={createPageUrl("AddVoucher")}>
-            <Button size="lg" className="bg-white text-sky-600 hover:bg-sky-50 shadow-xl">
-              <Plus className="w-5 h-5 ml-2" />
-              הוסף שובר חדש
-            </Button>
-          </Link>
+          {canAddVoucher && (
+            <Link to={createPageUrl("AddVoucher")}>
+              <Button size="lg" className="bg-white text-sky-600 hover:bg-sky-50 shadow-xl">
+                <Plus className="w-5 h-5 ml-2" />
+                הוסף שובר חדש
+              </Button>
+            </Link>
+          )}
         </div>
         <div className="absolute top-0 left-0 w-full h-full opacity-10">
           <div className="absolute top-10 right-10 w-32 h-32 bg-white rounded-full blur-3xl" />
@@ -234,7 +321,8 @@ export default function Dashboard() {
                 key={voucher.id}
                 voucher={voucher}
                 viewMode={viewMode}
-                onDelete={() => archiveVoucherMutation.mutate(voucher.id)}
+                onDelete={canDeleteVoucher ? () => archiveVoucherMutation.mutate(voucher.id) : undefined}
+                canEdit={['owner', 'admin', 'editor'].includes(user?.role)}
               />
             ))}
           </div>

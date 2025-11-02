@@ -1,3 +1,4 @@
+
 import React, { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -50,7 +51,7 @@ const statusColors = {
   expired: "bg-red-50 text-red-700 border-red-200"
 };
 
-export default function VoucherCard({ voucher, viewMode, onDelete }) {
+export default function VoucherCard({ voucher, viewMode, onDelete, canEdit = true }) {
   const [showImageDialog, setShowImageDialog] = useState(false);
   const daysUntilExpiry = differenceInDays(new Date(voucher.expiry_date), new Date());
   const isExpiringSoon = daysUntilExpiry >= 0 && daysUntilExpiry <= 7;
@@ -99,19 +100,23 @@ export default function VoucherCard({ voucher, viewMode, onDelete }) {
                 </p>
               </div>
               <div className="flex gap-2">
-                <Link to={createPageUrl(`VoucherDetails?id=${voucher.id}`)}>
-                  <Button size="icon" variant="outline" className="hover:bg-sky-50">
-                    <Eye className="w-4 h-4" />
+                {canEdit && (
+                  <Link to={createPageUrl(`VoucherDetails?id=${voucher.id}`)}>
+                    <Button size="icon" variant="outline" className="hover:bg-sky-50">
+                      <Eye className="w-4 h-4" />
+                    </Button>
+                  </Link>
+                )}
+                {onDelete && (
+                  <Button
+                    size="icon"
+                    variant="outline"
+                    className="hover:bg-red-50 text-red-600"
+                    onClick={onDelete}
+                  >
+                    <Trash2 className="w-4 h-4" />
                   </Button>
-                </Link>
-                <Button
-                  size="icon"
-                  variant="outline"
-                  className="hover:bg-red-50 text-red-600"
-                  onClick={onDelete}
-                >
-                  <Trash2 className="w-4 h-4" />
-                </Button>
+                )}
               </div>
             </div>
           </CardContent>
@@ -211,20 +216,24 @@ export default function VoucherCard({ voucher, viewMode, onDelete }) {
           </div>
 
           <div className="flex gap-2">
-            <Link to={createPageUrl(`VoucherDetails?id=${voucher.id}`)} className="flex-1">
-              <Button variant="outline" className="w-full hover:bg-sky-50" size="sm">
-                <Eye className="w-4 h-4 ml-2" />
-                צפה
+            {canEdit && (
+              <Link to={createPageUrl(`VoucherDetails?id=${voucher.id}`)} className="flex-1">
+                <Button variant="outline" className="w-full hover:bg-sky-50" size="sm">
+                  <Eye className="w-4 h-4 ml-2" />
+                  צפה
+                </Button>
+              </Link>
+            )}
+            {onDelete && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="hover:bg-red-50 text-red-600"
+                onClick={onDelete}
+              >
+                <Trash2 className="w-4 h-4" />
               </Button>
-            </Link>
-            <Button
-              variant="outline"
-              size="sm"
-              className="hover:bg-red-50 text-red-600"
-              onClick={onDelete}
-            >
-              <Trash2 className="w-4 h-4" />
-            </Button>
+            )}
           </div>
         </CardContent>
       </Card>

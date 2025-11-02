@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -6,8 +7,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Save, Bell, Globe, LogOut, User as UserIcon } from "lucide-react";
+import { Badge } from "@/components/ui/badge"; // Added Badge import
+import { Save, Bell, Globe, LogOut, User as UserIcon, Lock, Shield } from "lucide-react"; // Added Lock, Shield imports
 import { toast } from "sonner";
+
+import PinDialog from "../components/auth/PinDialog"; // Added PinDialog import
 
 export default function Settings() {
   const queryClient = useQueryClient();
@@ -20,6 +24,9 @@ export default function Settings() {
     custom_name: "",
     email: "",
   });
+
+  const [showPinDialog, setShowPinDialog] = useState(false);
+  const [pinMode, setPinMode] = useState("setup");
 
   const { data: user, isLoading } = useQuery({
     queryKey: ['user'],
@@ -46,6 +53,9 @@ export default function Settings() {
       queryClient.invalidateQueries({ queryKey: ['user'] });
       toast.success("ההגדרות נשמרו בהצלחה");
     },
+    onError: (error) => {
+      toast.error("שגיאה בשמירת הגדרות: " + (error.message || "נסה שוב."));
+    },
   });
 
   const updateProfileMutation = useMutation({
@@ -54,6 +64,24 @@ export default function Settings() {
       queryClient.invalidateQueries({ queryKey: ['user'] });
       toast.success("פרטי החשבון עודכנו בהצלחה");
     },
+    onError: (error) => {
+      toast.error("שגיאה בעדכון פרטי חשבון: " + (error.message || "נסה שוב."));
+    },
+  });
+
+  const updatePinMutation = useMutation({
+    mutationFn: (pin) => base44.auth.updateMe({
+      pin_code: pin,
+      require_pin: true,
+    }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['user'] });
+      setShowPinDialog(false);
+      toast.success("קוד PIN הוגדר בהצלחה");
+    },
+    onError: (error) => {
+      toast.error("שגיאה בעת הגדרת קוד PIN: " + (error.message || "נסה שוב."));
+    }
   });
 
   const handleSaveSettings = () => {
@@ -62,6 +90,10 @@ export default function Settings() {
 
   const handleSaveProfile = () => {
     updateProfileMutation.mutate({ custom_name: profileData.custom_name });
+  };
+
+  const handlePinSetup = (pin) => {
+    updatePinMutation.mutate(pin);
   };
 
   const handleLogout = () => {
@@ -235,6 +267,72 @@ export default function Settings() {
       </Card>
 
       <Card className="border-none shadow-lg">
+        <CardHeader className="bg-gradient-to-r from-indigo-500 to-purple-500 text-white rounded-t-2xl">
+          <CardTitle className="flex items-center gap-2">
+            <Lock className="w-5 h-5" />
+            אבטחה
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="p-6 space-y-6">
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <Label className="font-medium">קוד PIN</Label>
+                <p className="text-sm text-gray-500">
+                  הגדר קוד בן 4 ספרות לאבטחת החשבון
+                </p>
+              </div>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setPinMode("setup");
+                  setShowPinDialog(true);
+                }}
+                className="whitespace-nowrap"
+              >
+                {user?.pin_code ? "שנה PIN" : "הגדר PIN"}
+              </Button>
+            </div>
+
+            {user?.pin_code && (
+              <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+                <div className="flex items-center gap-2 text-green-800">
+                  <Shield className="w-5 h-5" />
+                  <span className="font-medium">קוד PIN פעיל</span>
+                </div>
+                <p className="text-sm text-green-700 mt-1">
+                  החשבון שלך מוגן בקוד PIN
+                </p>
+              </div>
+            )}
+
+            <div className="flex items-center justify-between pt-4 border-t">
+              <div>
+                <Label className="font-medium">תפקיד במשפחה</Label>
+                <p className="text-sm text-gray-500">
+                  {user?.role === 'owner' && 'בעל המשפחה - הרשאות מלאות'}
+                  {user?.role === 'admin' && 'מנהל - יכול להזמין, לערוך ולמחוק'}
+                  {user?.role === 'editor' && 'עורך - יכול להוסיף ולערוך שוברים'}
+                  {user?.role === 'viewer' && 'צופה - רק צפייה'}
+                </p>
+              </div>
+              <Badge className={
+                user?.role === 'owner' ? 'bg-yellow-100 text-yellow-800' :
+                user?.role === 'admin' ? 'bg-blue-100 text-blue-800' :
+                user?.role === 'editor' ? 'bg-green-100 text-green-800' :
+                'bg-gray-100 text-gray-800'
+              }>
+                {user?.role === 'owner' && 'בעלים'}
+                {user?.role === 'admin' && 'מנהל'}
+                {user?.role === 'editor' && 'עורך'}
+                {user?.role === 'viewer' && 'צופה'}
+              </Badge>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card className="border-none shadow-lg">
         <CardHeader className="bg-gray-800 text-white rounded-t-2xl">
           <CardTitle>מידע נוסף</CardTitle>
         </CardHeader>
@@ -255,6 +353,13 @@ export default function Settings() {
         <LogOut className="w-5 h-5" />
         התנתק מהחשבון
       </Button>
+
+      <PinDialog
+        open={showPinDialog}
+        mode={pinMode}
+        onVerify={handlePinSetup}
+        onCancel={() => setShowPinDialog(false)}
+      />
     </div>
   );
 }
