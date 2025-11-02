@@ -32,9 +32,9 @@ export default function Archive() {
 
   const { data: archivedVouchers, isLoading } = useQuery({
     queryKey: ['archived-vouchers', user?.family_id],
-    queryFn: () => base44.entities.Voucher.filter({ 
+    queryFn: () => base44.entities.Voucher.filter({
       is_archived: true,
-      family_id: user?.family_id 
+      family_id: user?.family_id
     }, '-updated_date'),
     initialData: [],
     enabled: !!user?.family_id,

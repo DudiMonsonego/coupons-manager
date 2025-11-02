@@ -29,6 +29,26 @@ export default function AddVoucher() {
       if (!user || user.family_id) return;
 
       try {
+        // Check if user has pending invitations
+        const invitations = await base44.entities.FamilyInvitation.filter({
+          invited_email: user.email,
+          status: 'pending'
+        });
+
+        if (invitations.length > 0) {
+          // Accept the first pending invitation
+          const invitation = invitations[0];
+          await base44.entities.FamilyInvitation.update(invitation.id, { status: 'accepted' });
+          await base44.auth.updateMe({
+            family_id: invitation.family_id,
+            role: 'member',
+          });
+          queryClient.invalidateQueries({ queryKey: ['user'] });
+          toast.success("הצטרפת למשפחה בהצלחה!");
+          return;
+        }
+
+        // No invitation - create new family
         const familyName = `המשפחה של ${user.custom_name || user.full_name || 'משתמש'}`;
         const family = await base44.entities.FamilyGroup.create({
           family_name: familyName,

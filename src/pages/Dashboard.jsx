@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -8,6 +7,7 @@ import { createPageUrl } from "@/utils";
 import { Plus, Grid3x3, List, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { differenceInDays } from "date-fns";
+import { toast } from "sonner";
 
 import VoucherStats from "../components/dashboard/VoucherStats";
 import ExpiringVouchers from "../components/dashboard/ExpiringVouchers";
@@ -32,14 +32,62 @@ export default function Dashboard() {
     initialData: null,
   });
 
+  // Initialize family for new users
+  useEffect(() => {
+    const initializeFamily = async () => {
+      if (!user || user.family_id) return;
+
+      try {
+        // Check if user has pending invitations
+        const invitations = await base44.entities.FamilyInvitation.filter({
+          invited_email: user.email,
+          status: 'pending'
+        });
+
+        if (invitations.length > 0) {
+          // Accept the first pending invitation
+          const invitation = invitations[0];
+          await base44.entities.FamilyInvitation.update(invitation.id, { status: 'accepted' });
+          await base44.auth.updateMe({
+            family_id: invitation.family_id,
+            role: 'member',
+          });
+          queryClient.invalidateQueries({ queryKey: ['user'] });
+          toast.success("הצטרפת למשפחה בהצלחה!");
+          return;
+        }
+
+        // No invitation - create new family
+        const familyName = `המשפחה של ${user.custom_name || user.full_name || 'משתמש'}`;
+        const family = await base44.entities.FamilyGroup.create({
+          family_name: familyName,
+          created_by: user.email,
+          invite_code: Math.random().toString(36).substring(2, 10).toUpperCase(),
+        });
+
+        await base44.auth.updateMe({
+          family_id: family.id,
+          role: 'admin',
+        });
+
+        queryClient.invalidateQueries({ queryKey: ['user'] });
+        toast.success("משפחה חדשה נוצרה עבורך!");
+      } catch (error) {
+        console.error("Error initializing family:", error);
+      }
+    };
+
+    initializeFamily();
+  }, [user, queryClient]);
+
   const { data: allVouchers, isLoading } = useQuery({
-    queryKey: ['vouchers', user?.family_id], // Updated queryKey
-    queryFn: () => base44.entities.Voucher.filter({
+    queryKey: ['vouchers', user?.family_id],
+    queryFn: () => base44.entities.Voucher.filter({ 
       is_archived: false,
-      family_id: user?.family_id // Filter by family_id
+      family_id: user?.family_id 
     }, '-created_date'),
     initialData: [],
-    enabled: !!user?.family_id, // Only run query if family_id exists
+    enabled: !!user?.family_id,
   });
 
   const archiveVoucherMutation = useMutation({
@@ -62,38 +110,29 @@ export default function Dashboard() {
     }
   };
 
-  // Combine personal and family vouchers - this logic is removed as vouchers are now fetched by family_id
-  // const myVouchers = allVouchers.filter(v => {
-  //   const isPersonal = v.owner_email === user?.email && !v.is_family_coupon;
-  //   const isFamily = v.is_family_coupon && v.family_group_id === user?.family_group_id && user?.family_group_id;
-  //   return isPersonal || isFamily;
-  // });
-
-  // Now filteredVouchers directly uses allVouchers
   const filteredVouchers = allVouchers.filter(voucher => {
-    const matchesSearch =
+    const matchesSearch = 
       voucher.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       voucher.code?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       voucher.notes?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       voucher.tag?.toLowerCase().includes(searchQuery.toLowerCase());
-
+    
     const matchesCategory = filters.category === "all" || voucher.category === filters.category;
     const matchesStatus = filters.status === "all" || voucher.status === filters.status;
-
+    
     const voucherValue = voucher.remaining_amount || voucher.value;
     const matchesMinValue = !filters.minValue || voucherValue >= filters.minValue;
     const matchesMaxValue = !filters.maxValue || voucherValue <= filters.maxValue;
-
+    
     let matchesExpiryDays = true;
     if (filters.expiryDays) {
       const daysUntilExpiry = differenceInDays(new Date(voucher.expiry_date), new Date());
       matchesExpiryDays = daysUntilExpiry >= 0 && daysUntilExpiry <= filters.expiryDays;
     }
-
+    
     return matchesSearch && matchesCategory && matchesStatus && matchesMinValue && matchesMaxValue && matchesExpiryDays;
   });
 
-  // activeVouchersCount now directly uses allVouchers
   const activeVouchersCount = allVouchers.filter(v => v.status === 'unused').length;
 
   if (!user?.family_id) {
@@ -109,14 +148,13 @@ export default function Dashboard() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-6 space-y-6">
-      {/* Hero Section */}
       <div className="relative overflow-hidden bg-gradient-to-br from-sky-500 via-teal-500 to-emerald-500 rounded-3xl p-6 md:p-8 shadow-2xl">
         <div className="relative z-10 text-right">
           <h2 className="text-2xl md:text-3xl lg:text-4xl font-bold text-white mb-3">
             שלום {(user?.custom_name || user?.full_name || 'משתמש').split(' ')[0]} 👋
           </h2>
           <p className="text-sky-50 text-base md:text-lg mb-6">
-            יש לך {activeVouchersCount} שוברים פעילים במשפחה {/* Updated text */}
+            יש לך {activeVouchersCount} שוברים פעילים במשפחה
           </p>
           <Link to={createPageUrl("AddVoucher")}>
             <Button size="lg" className="bg-white text-sky-600 hover:bg-sky-50 shadow-xl">
@@ -131,13 +169,9 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Stats */}
-      <VoucherStats vouchers={allVouchers} /> {/* Updated prop */}
+      <VoucherStats vouchers={allVouchers} />
+      <ExpiringVouchers vouchers={allVouchers} />
 
-      {/* Expiring Soon */}
-      <ExpiringVouchers vouchers={allVouchers} /> {/* Updated prop */}
-
-      {/* Search and Filters */}
       <div className="bg-white rounded-2xl p-6 shadow-lg border border-sky-100">
         <div className="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between mb-6">
           <div className="relative flex-1 w-full">
@@ -172,12 +206,11 @@ export default function Dashboard() {
         <VoucherFilters filters={filters} setFilters={setFilters} />
       </div>
 
-      {/* Vouchers Grid/List */}
       <div className="bg-white rounded-2xl p-6 shadow-lg border border-sky-100">
         <h3 className="text-xl font-bold text-gray-800 mb-4 text-right">
-          השוברים של המשפחה ({filteredVouchers.length}) {/* Updated text */}
+          השוברים של המשפחה ({filteredVouchers.length})
         </h3>
-
+        
         {isLoading ? (
           <div className="text-center py-12">
             <div className="inline-block w-12 h-12 border-4 border-sky-500 border-t-transparent rounded-full animate-spin" />
@@ -186,8 +219,8 @@ export default function Dashboard() {
           <div className="text-center py-12">
             <p className="text-gray-500 text-lg">
               {searchQuery || filters.category !== "all" || filters.status !== "all" || filters.minValue || filters.maxValue || filters.expiryDays
-                ? "לא נמצאו תוצאות מתאימות לסינון"
-                : "אין עדיין שוברים במשפחה"} {/* Updated text */}
+                ? "לא נמצאו תוצאות מתאימות לסינון" 
+                : "אין עדיין שוברים במשפחה"}
             </p>
           </div>
         ) : (

@@ -44,6 +44,27 @@ export default function Family() {
       if (!user || user.family_id) return;
 
       try {
+        // Check if user has pending invitations
+        const invitations = await base44.entities.FamilyInvitation.filter({
+          invited_email: user.email,
+          status: 'pending'
+        });
+
+        if (invitations.length > 0) {
+          // Accept the first pending invitation
+          const invitation = invitations[0];
+          await base44.entities.FamilyInvitation.update(invitation.id, { status: 'accepted' });
+          await base44.auth.updateMe({
+            family_id: invitation.family_id,
+            role: 'member',
+          });
+          queryClient.invalidateQueries({ queryKey: ['user'] });
+          queryClient.invalidateQueries({ queryKey: ['family'] });
+          toast.success("הצטרפת למשפחה בהצלחה!");
+          return;
+        }
+
+        // No invitation - create new family
         const familyName = `המשפחה של ${user.custom_name || user.full_name || 'משתמש'}`;
         const family = await base44.entities.FamilyGroup.create({
           family_name: familyName,
@@ -69,6 +90,15 @@ export default function Family() {
 
   const sendInviteMutation = useMutation({
     mutationFn: async (email) => {
+      // Create invitation record
+      await base44.entities.FamilyInvitation.create({
+        invited_email: email,
+        family_id: user.family_id,
+        invited_by: user.email,
+        status: 'pending'
+      });
+
+      // Send email
       await base44.integrations.Core.SendEmail({
         to: email,
         subject: `הוזמנת להצטרף למשפחה "${familyGroup.family_name}"`,
@@ -77,7 +107,11 @@ export default function Family() {
 
 הוזמנת להצטרף לקבוצה המשפחתית "${familyGroup.family_name}" באפליקציית ניהול השוברים.
 
-כדי להצטרף, התחבר לאפליקציה עם כתובת האימייל הזו: ${email}
+כדי להצטרף:
+1. התחבר לאפליקציה עם כתובת האימייל הזו: ${email}
+2. המערכת תזהה את ההזמנה ותצרף אותך אוטומטית למשפחה
+
+אם ברצונך להצטרף ידנית, השתמש בקוד המשפחה: ${familyGroup.invite_code || familyGroup.id}
 
 בברכה,
 צוות ניהול שוברים
@@ -88,6 +122,10 @@ export default function Family() {
       setInviteEmail("");
       toast.success("ההזמנה נשלחה בהצלחה!");
     },
+    onError: (error) => {
+      toast.error("שגיאה בשליחת ההזמנה");
+      console.error(error);
+    }
   });
 
   if (!user) {
@@ -208,7 +246,7 @@ export default function Family() {
             </div>
             {isAdmin && (
               <div>
-                <Label className="text-gray-600">קוד המשפחה</Label>
+                <Label className="text-gray-600">קוד המשפחה (לשיתוף)</Label>
                 <div className="flex gap-2 mt-1">
                   <Input
                     value={familyGroup?.invite_code || familyGroup?.id || ""}
@@ -227,6 +265,9 @@ export default function Family() {
                     <Copy className="w-4 h-4" />
                   </Button>
                 </div>
+                <p className="text-xs text-gray-500 mt-1">
+                  ניתן גם לשתף את הקוד ישירות עם בני משפחה
+                </p>
               </div>
             )}
           </div>
