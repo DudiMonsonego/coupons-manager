@@ -7,6 +7,7 @@ import { createPageUrl } from "@/utils";
 import { Plus, Grid3x3, List, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { differenceInDays } from "date-fns";
 
 import VoucherStats from "../components/dashboard/VoucherStats";
 import ExpiringVouchers from "../components/dashboard/ExpiringVouchers";
@@ -20,6 +21,9 @@ export default function Dashboard() {
   const [filters, setFilters] = useState({
     category: "all",
     status: "all",
+    minValue: undefined,
+    maxValue: undefined,
+    expiryDays: undefined,
   });
   const [activeTab, setActiveTab] = useState("personal");
 
@@ -75,7 +79,17 @@ export default function Dashboard() {
     const matchesCategory = filters.category === "all" || voucher.category === filters.category;
     const matchesStatus = filters.status === "all" || voucher.status === filters.status;
     
-    return matchesSearch && matchesCategory && matchesStatus;
+    const voucherValue = voucher.remaining_amount || voucher.value;
+    const matchesMinValue = !filters.minValue || voucherValue >= filters.minValue;
+    const matchesMaxValue = !filters.maxValue || voucherValue <= filters.maxValue;
+    
+    let matchesExpiryDays = true;
+    if (filters.expiryDays) {
+      const daysUntilExpiry = differenceInDays(new Date(voucher.expiry_date), new Date());
+      matchesExpiryDays = daysUntilExpiry >= 0 && daysUntilExpiry <= filters.expiryDays;
+    }
+    
+    return matchesSearch && matchesCategory && matchesStatus && matchesMinValue && matchesMaxValue && matchesExpiryDays;
   });
 
   return (
@@ -169,11 +183,13 @@ export default function Dashboard() {
             ) : filteredVouchers.length === 0 ? (
               <div className="text-center py-12">
                 <p className="text-gray-500 text-lg">
-                  {activeTab === "personal" 
-                    ? "אין לך עדיין שוברים אישיים" 
-                    : user?.family_group_id 
-                      ? "אין עדיין שוברים משפחתיים"
-                      : "הצטרף למשפחה כדי לראות שוברים משפחתיים"}
+                  {searchQuery || filters.category !== "all" || filters.status !== "all" || filters.minValue || filters.maxValue || filters.expiryDays
+                    ? "לא נמצאו תוצאות מתאימות לסינון" 
+                    : activeTab === "personal" 
+                      ? "אין לך עדיין שוברים אישיים" 
+                      : user?.family_group_id 
+                        ? "אין עדיין שוברים משפחתיים"
+                        : "הצטרף למשפחה כדי לראות שוברים משפחתיים"}
                 </p>
               </div>
             ) : (

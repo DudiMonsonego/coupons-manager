@@ -5,11 +5,12 @@ import { useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { MessageSquare, Image as ImageIcon, Edit3 } from "lucide-react";
+import { MessageSquare, Image as ImageIcon, Edit3, Barcode } from "lucide-react";
 
 import SmsUpload from "../components/voucher/SmsUpload";
 import ImageUpload from "../components/voucher/ImageUpload";
 import ManualForm from "../components/voucher/ManualForm";
+import BarcodeScanner from "../components/voucher/BarcodeScanner";
 
 export default function AddVoucher() {
   const navigate = useNavigate();
@@ -63,7 +64,7 @@ export default function AddVoucher() {
         </CardHeader>
         <CardContent className="p-6">
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="grid w-full grid-cols-3 mb-8">
+            <TabsList className="grid w-full grid-cols-4 mb-8">
               <TabsTrigger value="manual" className="gap-2">
                 <Edit3 className="w-4 h-4" />
                 הזנה ידנית
@@ -71,6 +72,10 @@ export default function AddVoucher() {
               <TabsTrigger value="image" className="gap-2">
                 <ImageIcon className="w-4 h-4" />
                 העלאת תמונה
+              </TabsTrigger>
+              <TabsTrigger value="barcode" className="gap-2">
+                <Barcode className="w-4 h-4" />
+                סריקת ברקוד
               </TabsTrigger>
               <TabsTrigger value="sms" className="gap-2">
                 <MessageSquare className="w-4 h-4" />
@@ -84,6 +89,10 @@ export default function AddVoucher() {
 
             <TabsContent value="image">
               <ImageUpload onSubmit={handleSubmit} isLoading={createVoucherMutation.isPending} user={user} />
+            </TabsContent>
+
+            <TabsContent value="barcode">
+              <BarcodeScanner onSubmit={handleSubmit} isLoading={createVoucherMutation.isPending} user={user} />
             </TabsContent>
 
             <TabsContent value="sms">

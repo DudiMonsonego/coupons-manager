@@ -6,7 +6,7 @@ import { createPageUrl } from "@/utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ArrowRight, Edit, Save, X, Archive } from "lucide-react";
+import { ArrowRight, Edit, Archive, Sparkles, Loader2 } from "lucide-react";
 import ManualForm from "../components/voucher/ManualForm";
 import { format } from "date-fns";
 import { he } from "date-fns/locale";
@@ -35,6 +35,8 @@ export default function VoucherDetails() {
   const urlParams = new URLSearchParams(window.location.search);
   const voucherId = urlParams.get('id');
   const [isEditing, setIsEditing] = useState(false);
+  const [aiSummary, setAiSummary] = useState(null);
+  const [loadingSummary, setLoadingSummary] = useState(false);
 
   const { data: voucher, isLoading } = useQuery({
     queryKey: ['voucher', voucherId],
@@ -43,6 +45,11 @@ export default function VoucherDetails() {
       return vouchers[0];
     },
     enabled: !!voucherId,
+  });
+
+  const { data: user } = useQuery({
+    queryKey: ['user'],
+    queryFn: () => base44.auth.me(),
   });
 
   const updateVoucherMutation = useMutation({
@@ -61,6 +68,37 @@ export default function VoucherDetails() {
       navigate(createPageUrl("Dashboard"));
     },
   });
+
+  const generateAiSummary = async () => {
+    if (!voucher) return;
+    
+    setLoadingSummary(true);
+    try {
+      const summary = await base44.integrations.Core.InvokeLLM({
+        prompt: `צור סיכום חכם ומועיל על השובר הבא:
+        
+שם: ${voucher.name}
+קטגוריה: ${categoryNames[voucher.category]}
+שווי: ₪${voucher.value}
+יתרה: ₪${voucher.remaining_amount || voucher.value}
+תוקף: ${format(new Date(voucher.expiry_date), "d MMMM yyyy", { locale: he })}
+${voucher.notes ? `הערות: ${voucher.notes}` : ''}
+${voucher.tag ? `תגית: ${voucher.tag}` : ''}
+
+אנא צור סיכום קצר (2-3 משפטים) שכולל:
+1. המלצות לשימוש אופטימלי בשובר
+2. תזכורות חשובות
+3. טיפים לניצול מקסימלי של השובר
+
+התשובה בעברית, באופן ידידותי ומועיל.`,
+      });
+      
+      setAiSummary(summary);
+    } catch (error) {
+      console.error("Error generating AI summary:", error);
+    }
+    setLoadingSummary(false);
+  };
 
   const handleUpdate = async (data) => {
     const remaining = data.is_partial 
@@ -110,7 +148,7 @@ export default function VoucherDetails() {
                 onClick={() => setIsEditing(false)}
                 className="text-white hover:bg-white/20"
               >
-                <X className="w-5 h-5" />
+                ✕
               </Button>
             </div>
           </CardHeader>
@@ -119,6 +157,7 @@ export default function VoucherDetails() {
               onSubmit={handleUpdate}
               isLoading={updateVoucherMutation.isPending}
               initialData={voucher}
+              user={user}
             />
           </CardContent>
         </Card>
@@ -155,6 +194,57 @@ export default function VoucherDetails() {
           </Button>
         </div>
       </div>
+
+      {/* AI Summary Card */}
+      {!aiSummary && !loadingSummary && (
+        <Card className="border-none shadow-lg bg-gradient-to-br from-purple-50 to-pink-50 border-2 border-purple-200">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 bg-gradient-to-br from-purple-400 to-pink-500 rounded-xl flex items-center justify-center">
+                  <Sparkles className="w-6 h-6 text-white" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-gray-800">סיכום חכם עם AI</h3>
+                  <p className="text-sm text-gray-600">קבל המלצות וטיפים לשימוש בשובר</p>
+                </div>
+              </div>
+              <Button
+                onClick={generateAiSummary}
+                className="bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600"
+              >
+                <Sparkles className="w-4 h-4 ml-2" />
+                צור סיכום
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {loadingSummary && (
+        <Card className="border-none shadow-lg bg-gradient-to-br from-purple-50 to-pink-50 border-2 border-purple-200">
+          <CardContent className="p-6">
+            <div className="flex items-center gap-3">
+              <Loader2 className="w-6 h-6 text-purple-500 animate-spin" />
+              <p className="text-gray-700">מייצר סיכום חכם...</p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {aiSummary && (
+        <Card className="border-none shadow-lg bg-gradient-to-br from-purple-50 to-pink-50 border-2 border-purple-200">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-purple-800">
+              <Sparkles className="w-5 h-5" />
+              סיכום חכם עם AI
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-gray-700 leading-relaxed whitespace-pre-wrap">{aiSummary}</p>
+          </CardContent>
+        </Card>
+      )}
 
       <Card className="border-none shadow-2xl overflow-hidden">
         {voucher.image_url && (

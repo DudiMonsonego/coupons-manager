@@ -77,13 +77,13 @@ ${smsText}
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" dir="rtl">
       <div className="bg-gradient-to-br from-purple-50 to-pink-50 rounded-2xl p-6 border border-purple-200">
         <div className="flex items-start gap-4">
           <div className="w-12 h-12 bg-gradient-to-br from-purple-400 to-pink-500 rounded-xl flex items-center justify-center flex-shrink-0">
             <MessageSquare className="w-6 h-6 text-white" />
           </div>
-          <div>
+          <div className="text-right">
             <h3 className="font-bold text-gray-800 mb-2">זיהוי מ-SMS</h3>
             <p className="text-sm text-gray-600">
               העתק את תוכן הודעת ה-SMS שקיבלת עם פרטי השובר, ואנחנו נזהה אוטומטית את הפרטים
@@ -93,14 +93,15 @@ ${smsText}
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="sms-text">טקסט ההודעה</Label>
+        <Label htmlFor="sms-text" className="text-right block">טקסט ההודעה</Label>
         <Textarea
           id="sms-text"
           value={smsText}
           onChange={(e) => setSmsText(e.target.value)}
           placeholder='לדוגמה: "קיבלת שובר בשווי 100 ש״ח תקף עד 31/12/2024 קוד: ABC123"'
           rows={6}
-          className="border-sky-200"
+          className="border-sky-200 text-right"
+          dir="rtl"
         />
       </div>
 
@@ -125,7 +126,7 @@ ${smsText}
 
       {error && (
         <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-          <p className="text-red-800">{error}</p>
+          <p className="text-red-800 text-right">{error}</p>
         </div>
       )}
     </div>
