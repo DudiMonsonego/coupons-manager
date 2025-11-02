@@ -130,14 +130,8 @@ export default function Family() {
 
   const deleteFamilyMutation = useMutation({
     mutationFn: async () => {
-      // Update all family members to remove family_group_id
-      const allUsers = await base44.entities.User.list();
-      const familyUsers = allUsers.filter(u => u.family_group_id === familyGroup.id);
-      
-      // Remove family_group_id from all members (can't update multiple users at once, so we'll just update current user)
       await base44.auth.updateMe({ family_group_id: null });
       
-      // Delete all family vouchers
       const familyVouchers = await base44.entities.Voucher.filter({ 
         family_group_id: familyGroup.id,
         is_family_coupon: true 
@@ -147,7 +141,6 @@ export default function Family() {
         await base44.entities.Voucher.delete(voucher.id);
       }
       
-      // Delete the family group
       await base44.entities.FamilyGroup.delete(familyGroup.id);
     },
     onSuccess: () => {
@@ -324,13 +317,13 @@ export default function Family() {
   return (
     <div className="max-w-4xl mx-auto px-4 py-6 space-y-6">
       <div className="bg-gradient-to-r from-purple-500 to-pink-500 rounded-3xl p-8 shadow-2xl text-white">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center">
               <Users className="w-6 h-6" />
             </div>
             <div>
-              <h1 className="text-3xl font-bold">{familyGroup?.family_name}</h1>
+              <h1 className="text-2xl md:text-3xl font-bold">{familyGroup?.family_name}</h1>
               <p className="text-purple-100">{familyMembers?.length || 0} חברים</p>
             </div>
           </div>
@@ -339,10 +332,11 @@ export default function Family() {
               <Button
                 variant="outline"
                 onClick={() => setShowDeleteDialog(true)}
-                className="bg-red-500/20 text-white border-white/30 hover:bg-red-500/30"
+                className="bg-red-500/20 text-white border-white/30 hover:bg-red-500/30 text-sm"
+                size="sm"
               >
-                <Trash2 className="w-4 h-4 ml-2" />
-                מחק משפחה
+                <Trash2 className="w-4 h-4 md:ml-2" />
+                <span className="hidden md:inline">מחק משפחה</span>
               </Button>
             ) : (
               <Button
@@ -352,10 +346,11 @@ export default function Family() {
                     leaveFamilyMutation.mutate();
                   }
                 }}
-                className="bg-white/20 text-white border-white/30 hover:bg-white/30"
+                className="bg-white/20 text-white border-white/30 hover:bg-white/30 text-sm"
+                size="sm"
               >
-                <LogOut className="w-4 h-4 ml-2" />
-                עזוב משפחה
+                <LogOut className="w-4 h-4 md:ml-2" />
+                <span className="hidden md:inline">עזוב משפחה</span>
               </Button>
             )}
           </div>
@@ -398,7 +393,7 @@ export default function Family() {
             </CardTitle>
           </CardHeader>
           <CardContent className="p-6">
-            <div className="flex gap-2">
+            <div className="flex flex-col md:flex-row gap-2">
               <Input
                 type="email"
                 value={inviteEmail}
@@ -409,7 +404,7 @@ export default function Family() {
               <Button
                 onClick={() => sendInviteMutation.mutate(inviteEmail)}
                 disabled={!inviteEmail.trim() || sendInviteMutation.isPending}
-                className="bg-sky-500"
+                className="bg-sky-500 whitespace-nowrap"
               >
                 {sendInviteMutation.isPending ? "שולח..." : "שלח הזמנה"}
               </Button>
@@ -429,17 +424,17 @@ export default function Family() {
                 key={member.email}
                 className="flex items-center justify-between p-4 bg-gray-50 rounded-lg border border-gray-200"
               >
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-gradient-to-br from-sky-400 to-teal-500 rounded-full flex items-center justify-center">
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <div className="w-10 h-10 bg-gradient-to-br from-sky-400 to-teal-500 rounded-full flex items-center justify-center flex-shrink-0">
                     <UserIcon className="w-5 h-5 text-white" />
                   </div>
-                  <div>
-                    <p className="font-medium text-gray-800">{member.full_name}</p>
-                    <p className="text-sm text-gray-500">{member.email}</p>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium text-gray-800 truncate">{member.full_name}</p>
+                    <p className="text-sm text-gray-500 truncate">{member.email}</p>
                   </div>
                 </div>
                 {familyGroup?.owner_email === member.email && (
-                  <Badge className="bg-yellow-100 text-yellow-800 border-yellow-200">
+                  <Badge className="bg-yellow-100 text-yellow-800 border-yellow-200 flex-shrink-0">
                     <Crown className="w-3 h-3 ml-1" />
                     מנהל
                   </Badge>
