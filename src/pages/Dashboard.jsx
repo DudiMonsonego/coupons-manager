@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -7,7 +6,6 @@ import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { Plus, Grid3x3, List, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { differenceInDays } from "date-fns";
 
 import VoucherStats from "../components/dashboard/VoucherStats";
@@ -26,7 +24,6 @@ export default function Dashboard() {
     maxValue: undefined,
     expiryDays: undefined,
   });
-  const [activeTab, setActiveTab] = useState("personal");
 
   const { data: user } = useQuery({
     queryKey: ['user'],
@@ -60,17 +57,14 @@ export default function Dashboard() {
     }
   };
 
-  const personalVouchers = allVouchers.filter(v => 
-    v.owner_email === user?.email && !v.is_family_coupon
-  );
+  // Combine personal and family vouchers
+  const myVouchers = allVouchers.filter(v => {
+    const isPersonal = v.owner_email === user?.email && !v.is_family_coupon;
+    const isFamily = v.is_family_coupon && v.family_group_id === user?.family_group_id && user?.family_group_id;
+    return isPersonal || isFamily;
+  });
 
-  const familyVouchers = allVouchers.filter(v => 
-    v.is_family_coupon && v.family_group_id === user?.family_group_id && user?.family_group_id
-  );
-
-  const currentVouchers = activeTab === "personal" ? personalVouchers : familyVouchers;
-
-  const filteredVouchers = currentVouchers.filter(voucher => {
+  const filteredVouchers = myVouchers.filter(voucher => {
     const matchesSearch = 
       voucher.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       voucher.code?.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -93,17 +87,18 @@ export default function Dashboard() {
     return matchesSearch && matchesCategory && matchesStatus && matchesMinValue && matchesMaxValue && matchesExpiryDays;
   });
 
+  const activeVouchersCount = myVouchers.filter(v => v.status === 'unused').length;
+
   return (
     <div className="max-w-7xl mx-auto px-4 py-6 space-y-6">
       {/* Hero Section */}
       <div className="relative overflow-hidden bg-gradient-to-br from-sky-500 via-teal-500 to-emerald-500 rounded-3xl p-6 md:p-8 shadow-2xl">
-        <div className="relative z-10">
+        <div className="relative z-10 text-right">
           <h2 className="text-2xl md:text-3xl lg:text-4xl font-bold text-white mb-3">
             שלום {(user?.custom_name || user?.full_name || 'משתמש').split(' ')[0]} 👋
           </h2>
           <p className="text-sky-50 text-base md:text-lg mb-6">
-            יש לך {personalVouchers.filter(v => v.status === 'unused').length} שוברים אישיים פעילים
-            {user?.family_group_id && ` ו-${familyVouchers.filter(v => v.status === 'unused').length} שוברים משפחתיים`}
+            יש לך {activeVouchersCount} שוברים פעילים
           </p>
           <Link to={createPageUrl("AddVoucher")}>
             <Button size="lg" className="bg-white text-sky-600 hover:bg-sky-50 shadow-xl">
@@ -119,99 +114,81 @@ export default function Dashboard() {
       </div>
 
       {/* Stats */}
-      <VoucherStats vouchers={currentVouchers} />
+      <VoucherStats vouchers={myVouchers} />
 
       {/* Expiring Soon */}
-      <ExpiringVouchers vouchers={currentVouchers} />
+      <ExpiringVouchers vouchers={myVouchers} />
 
-      {/* Tabs for Personal vs Family */}
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid w-full grid-cols-2 mb-6">
-          <TabsTrigger value="personal" className="text-base">
-            השוברים שלי ({personalVouchers.length})
-          </TabsTrigger>
-          <TabsTrigger value="family" className="text-base" disabled={!user?.family_group_id}>
-            שוברים משפחתיים ({familyVouchers.length})
-          </TabsTrigger>
-        </TabsList>
-
-        <TabsContent value={activeTab} className="space-y-6">
-          {/* Search and Filters */}
-          <div className="bg-white rounded-2xl p-6 shadow-lg border border-sky-100">
-            <div className="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between mb-6">
-              <div className="relative flex-1 w-full">
-                <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                <Input
-                  placeholder="חיפוש לפי שם, קוד, הערות או תגית..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pr-10 border-sky-200 focus:border-sky-400"
-                />
-              </div>
-              <div className="flex gap-2">
-                <Button
-                  variant={viewMode === "grid" ? "default" : "outline"}
-                  size="icon"
-                  onClick={() => handleViewModeChange("grid")}
-                  className={viewMode === "grid" ? "bg-sky-500" : ""}
-                >
-                  <Grid3x3 className="w-5 h-5" />
-                </Button>
-                <Button
-                  variant={viewMode === "list" ? "default" : "outline"}
-                  size="icon"
-                  onClick={() => handleViewModeChange("list")}
-                  className={viewMode === "list" ? "bg-sky-500" : ""}
-                >
-                  <List className="w-5 h-5" />
-                </Button>
-              </div>
-            </div>
-
-            <VoucherFilters filters={filters} setFilters={setFilters} />
+      {/* Search and Filters */}
+      <div className="bg-white rounded-2xl p-6 shadow-lg border border-sky-100">
+        <div className="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between mb-6">
+          <div className="relative flex-1 w-full">
+            <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+            <Input
+              placeholder="חיפוש לפי שם, קוד, הערות או תגית..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pr-10 border-sky-200 focus:border-sky-400 text-right"
+            />
           </div>
-
-          {/* Vouchers Grid/List */}
-          <div className="bg-white rounded-2xl p-6 shadow-lg border border-sky-100">
-            <h3 className="text-xl font-bold text-gray-800 mb-4">
-              {activeTab === "personal" ? "השוברים האישיים שלי" : "שוברים משפחתיים"} ({filteredVouchers.length})
-            </h3>
-            
-            {isLoading ? (
-              <div className="text-center py-12">
-                <div className="inline-block w-12 h-12 border-4 border-sky-500 border-t-transparent rounded-full animate-spin" />
-              </div>
-            ) : filteredVouchers.length === 0 ? (
-              <div className="text-center py-12">
-                <p className="text-gray-500 text-lg">
-                  {searchQuery || filters.category !== "all" || filters.status !== "all" || filters.minValue || filters.maxValue || filters.expiryDays
-                    ? "לא נמצאו תוצאות מתאימות לסינון" 
-                    : activeTab === "personal" 
-                      ? "אין לך עדיין שוברים אישיים" 
-                      : user?.family_group_id 
-                        ? "אין עדיין שוברים משפחתיים"
-                        : "הצטרף למשפחה כדי לראות שוברים משפחתיים"}
-                </p>
-              </div>
-            ) : (
-              <div className={
-                viewMode === "grid"
-                  ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
-                  : "space-y-4"
-              }>
-                {filteredVouchers.map((voucher) => (
-                  <VoucherCard
-                    key={voucher.id}
-                    voucher={voucher}
-                    viewMode={viewMode}
-                    onDelete={() => deleteVoucherMutation.mutate(voucher.id)}
-                  />
-                ))}
-              </div>
-            )}
+          <div className="flex gap-2">
+            <Button
+              variant={viewMode === "grid" ? "default" : "outline"}
+              size="icon"
+              onClick={() => handleViewModeChange("grid")}
+              className={viewMode === "grid" ? "bg-sky-500" : ""}
+            >
+              <Grid3x3 className="w-5 h-5" />
+            </Button>
+            <Button
+              variant={viewMode === "list" ? "default" : "outline"}
+              size="icon"
+              onClick={() => handleViewModeChange("list")}
+              className={viewMode === "list" ? "bg-sky-500" : ""}
+            >
+              <List className="w-5 h-5" />
+            </Button>
           </div>
-        </TabsContent>
-      </Tabs>
+        </div>
+
+        <VoucherFilters filters={filters} setFilters={setFilters} />
+      </div>
+
+      {/* Vouchers Grid/List */}
+      <div className="bg-white rounded-2xl p-6 shadow-lg border border-sky-100">
+        <h3 className="text-xl font-bold text-gray-800 mb-4 text-right">
+          השוברים שלי ({filteredVouchers.length})
+        </h3>
+        
+        {isLoading ? (
+          <div className="text-center py-12">
+            <div className="inline-block w-12 h-12 border-4 border-sky-500 border-t-transparent rounded-full animate-spin" />
+          </div>
+        ) : filteredVouchers.length === 0 ? (
+          <div className="text-center py-12">
+            <p className="text-gray-500 text-lg">
+              {searchQuery || filters.category !== "all" || filters.status !== "all" || filters.minValue || filters.maxValue || filters.expiryDays
+                ? "לא נמצאו תוצאות מתאימות לסינון" 
+                : "אין לך עדיין שוברים"}
+            </p>
+          </div>
+        ) : (
+          <div className={
+            viewMode === "grid"
+              ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+              : "space-y-4"
+          }>
+            {filteredVouchers.map((voucher) => (
+              <VoucherCard
+                key={voucher.id}
+                voucher={voucher}
+                viewMode={viewMode}
+                onDelete={() => deleteVoucherMutation.mutate(voucher.id)}
+              />
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

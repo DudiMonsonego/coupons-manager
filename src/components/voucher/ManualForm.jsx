@@ -1,3 +1,4 @@
+
 import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -68,19 +69,20 @@ export default function ManualForm({ onSubmit, isLoading, initialData, user }) {
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="grid md:grid-cols-2 gap-6">
         <div className="space-y-2">
-          <Label htmlFor="name">שם השובר *</Label>
+          <Label htmlFor="name" className="text-right block">שם השובר *</Label>
           <Input
             id="name"
             value={formData.name}
             onChange={(e) => handleChange("name", e.target.value)}
             placeholder="לדוגמה: מתנה למסעדה"
             required
-            className="border-sky-200"
+            className="border-sky-200 text-right"
+            dir="rtl"
           />
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="category">קטגוריה *</Label>
+          <Label htmlFor="category" className="text-right block">קטגוריה *</Label>
           <Select value={formData.category} onValueChange={(value) => handleChange("category", value)}>
             <SelectTrigger className="border-sky-200">
               <SelectValue />
@@ -96,7 +98,7 @@ export default function ManualForm({ onSubmit, isLoading, initialData, user }) {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="value">שווי הקופון (ש"ח) *</Label>
+          <Label htmlFor="value" className="text-right block">שווי הקופון (ש"ח) *</Label>
           <Input
             id="value"
             type="number"
@@ -105,12 +107,13 @@ export default function ManualForm({ onSubmit, isLoading, initialData, user }) {
             onChange={(e) => handleChange("value", e.target.value)}
             placeholder="0"
             required
-            className="border-sky-200"
+            className="border-sky-200 text-right"
+            dir="rtl"
           />
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="cost">כמה עלה (ש"ח)</Label>
+          <Label htmlFor="cost" className="text-right block">כמה עלה (ש"ח)</Label>
           <Input
             id="cost"
             type="number"
@@ -118,34 +121,37 @@ export default function ManualForm({ onSubmit, isLoading, initialData, user }) {
             value={formData.cost}
             onChange={(e) => handleChange("cost", e.target.value)}
             placeholder="0"
-            className="border-sky-200"
+            className="border-sky-200 text-right"
+            dir="rtl"
           />
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="tag">תגית</Label>
+          <Label htmlFor="tag" className="text-right block">תגית</Label>
           <Input
             id="tag"
             value={formData.tag}
             onChange={(e) => handleChange("tag", e.target.value)}
             placeholder='לדוגמה: "חג", "עבודה"'
-            className="border-sky-200"
+            className="border-sky-200 text-right"
+            dir="rtl"
           />
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="code">קוד קופון</Label>
+          <Label htmlFor="code" className="text-right block">קוד קופון</Label>
           <Input
             id="code"
             value={formData.code}
             onChange={(e) => handleChange("code", e.target.value)}
             placeholder="קוד הקופון"
-            className="border-sky-200"
+            className="border-sky-200 text-right"
+            dir="rtl"
           />
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="expiry_date">תאריך תוקף *</Label>
+          <Label htmlFor="expiry_date" className="text-right block">תאריך תוקף *</Label>
           <Input
             id="expiry_date"
             type="date"
@@ -157,7 +163,7 @@ export default function ManualForm({ onSubmit, isLoading, initialData, user }) {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="image">תמונת הקופון</Label>
+          <Label htmlFor="image" className="text-right block">תמונת הקופון</Label>
           <div className="flex items-center gap-2">
             <Input
               id="image"
@@ -176,7 +182,7 @@ export default function ManualForm({ onSubmit, isLoading, initialData, user }) {
       </div>
 
       {user?.family_group_id && (
-        <div className="bg-purple-50 rounded-lg p-4 border border-purple-200">
+        <div className="bg-purple-50 rounded-lg p-4 border border-purple-200 text-right">
           <div className="flex items-center gap-2">
             <Checkbox
               id="is_family_coupon"
@@ -190,7 +196,7 @@ export default function ManualForm({ onSubmit, isLoading, initialData, user }) {
         </div>
       )}
 
-      <div className="space-y-4 bg-sky-50 rounded-lg p-4 border border-sky-200">
+      <div className="space-y-4 bg-sky-50 rounded-lg p-4 border border-sky-200 text-right">
         <div className="flex items-center gap-2">
           <Checkbox
             id="is_partial"
@@ -204,7 +210,7 @@ export default function ManualForm({ onSubmit, isLoading, initialData, user }) {
 
         {formData.is_partial && (
           <div className="space-y-2 mr-6">
-            <Label htmlFor="used_amount">כמה נוצל (ש"ח)</Label>
+            <Label htmlFor="used_amount" className="text-right block">כמה נוצל (ש"ח)</Label>
             <Input
               id="used_amount"
               type="number"
@@ -212,7 +218,8 @@ export default function ManualForm({ onSubmit, isLoading, initialData, user }) {
               value={formData.used_amount}
               onChange={(e) => handleChange("used_amount", e.target.value)}
               placeholder="0"
-              className="border-sky-200 bg-white"
+              className="border-sky-200 bg-white text-right"
+              dir="rtl"
             />
             {formData.value && formData.used_amount && parseFloat(formData.used_amount) > 0 && (
               <p className="text-sm text-gray-600">
@@ -224,14 +231,15 @@ export default function ManualForm({ onSubmit, isLoading, initialData, user }) {
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="notes">הערות</Label>
+        <Label htmlFor="notes" className="text-right block">הערות</Label>
         <Textarea
           id="notes"
           value={formData.notes}
           onChange={(e) => handleChange("notes", e.target.value)}
           placeholder="הערות נוספות..."
-          className="border-sky-200"
+          className="border-sky-200 text-right"
           rows={3}
+          dir="rtl"
         />
       </div>
 
