@@ -69,7 +69,7 @@ ${smsText}
     return (
       <div>
         <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-6">
-          <p className="text-green-800 font-medium">✓ הנתונים חולצו בהצלחה! אנא בדוק ותקן במידת הצורך.</p>
+          <p className="text-green-800 font-medium text-right">✓ הנתונים חולצו בהצלחה! אנא בדוק ותקן במידת הצורך.</p>
         </div>
         <ManualForm onSubmit={onSubmit} isLoading={isLoading} initialData={extractedData} user={user} />
       </div>
@@ -79,13 +79,13 @@ ${smsText}
   return (
     <div className="space-y-6" dir="rtl">
       <div className="bg-gradient-to-br from-purple-50 to-pink-50 rounded-2xl p-6 border border-purple-200">
-        <div className="flex items-start gap-4">
+        <div className="flex flex-col md:flex-row items-start gap-4">
           <div className="w-12 h-12 bg-gradient-to-br from-purple-400 to-pink-500 rounded-xl flex items-center justify-center flex-shrink-0">
             <MessageSquare className="w-6 h-6 text-white" />
           </div>
-          <div className="text-right">
-            <h3 className="font-bold text-gray-800 mb-2">זיהוי מ-SMS</h3>
-            <p className="text-sm text-gray-600">
+          <div className="text-right w-full">
+            <h3 className="font-bold text-gray-800 mb-2 text-lg">זיהוי מ-SMS</h3>
+            <p className="text-sm text-gray-600 leading-relaxed">
               העתק את תוכן הודעת ה-SMS שקיבלת עם פרטי השובר, ואנחנו נזהה אוטומטית את הפרטים
             </p>
           </div>
@@ -93,7 +93,7 @@ ${smsText}
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="sms-text" className="text-right block">טקסט ההודעה</Label>
+        <Label htmlFor="sms-text" className="text-right block text-base font-semibold">טקסט ההודעה</Label>
         <Textarea
           id="sms-text"
           value={smsText}

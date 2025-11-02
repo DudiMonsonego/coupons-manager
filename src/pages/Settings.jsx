@@ -17,7 +17,7 @@ export default function Settings() {
     language: "he",
   });
   const [profileData, setProfileData] = useState({
-    full_name: "",
+    custom_name: "",
     email: "",
   });
 
@@ -34,7 +34,7 @@ export default function Settings() {
         language: user.language || "he",
       });
       setProfileData({
-        full_name: user.full_name || "",
+        custom_name: user.custom_name || user.full_name || "",
         email: user.email || "",
       });
     }
@@ -61,7 +61,7 @@ export default function Settings() {
   };
 
   const handleSaveProfile = () => {
-    updateProfileMutation.mutate(profileData);
+    updateProfileMutation.mutate({ custom_name: profileData.custom_name });
   };
 
   const handleLogout = () => {
@@ -75,6 +75,8 @@ export default function Settings() {
       </div>
     );
   }
+
+  const displayName = user?.custom_name || user?.full_name || "";
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-6 space-y-6">
@@ -92,29 +94,38 @@ export default function Settings() {
         </CardHeader>
         <CardContent className="p-6 space-y-6">
           <div className="space-y-2">
-            <Label htmlFor="full_name">שם מלא</Label>
+            <Label htmlFor="custom_name">שם מותאם אישית</Label>
             <Input
-              id="full_name"
-              value={profileData.full_name}
-              onChange={(e) => setProfileData({ ...profileData, full_name: e.target.value })}
-              placeholder="השם המלא שלך"
+              id="custom_name"
+              value={profileData.custom_name}
+              onChange={(e) => setProfileData({ ...profileData, custom_name: e.target.value })}
+              placeholder="השם שיוצג באפליקציה"
               className="border-indigo-200"
+            />
+            <p className="text-sm text-gray-500">
+              זה השם שיוצג לך באפליקציה. אם תשאיר ריק, יוצג שם המשתמש מ-Google
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="google_name">שם מחשבון Google (לקריאה בלבד)</Label>
+            <Input
+              id="google_name"
+              value={user?.full_name || ""}
+              disabled
+              className="border-indigo-200 bg-gray-50"
             />
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="email">כתובת אימייל</Label>
+            <Label htmlFor="email">כתובת אימייל (לקריאה בלבד)</Label>
             <Input
               id="email"
               type="email"
-              value={profileData.email}
-              onChange={(e) => setProfileData({ ...profileData, email: e.target.value })}
-              placeholder="your@email.com"
-              className="border-indigo-200"
+              value={user?.email || ""}
+              disabled
+              className="border-indigo-200 bg-gray-50"
             />
-            <p className="text-sm text-gray-500">
-              זו כתובת האימייל שלך למשתמש בחשבון
-            </p>
           </div>
 
           <Button

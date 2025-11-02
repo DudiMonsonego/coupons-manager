@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -95,12 +96,12 @@ export default function Dashboard() {
   return (
     <div className="max-w-7xl mx-auto px-4 py-6 space-y-6">
       {/* Hero Section */}
-      <div className="relative overflow-hidden bg-gradient-to-br from-sky-500 via-teal-500 to-emerald-500 rounded-3xl p-8 shadow-2xl">
+      <div className="relative overflow-hidden bg-gradient-to-br from-sky-500 via-teal-500 to-emerald-500 rounded-3xl p-6 md:p-8 shadow-2xl">
         <div className="relative z-10">
-          <h2 className="text-3xl md:text-4xl font-bold text-white mb-3">
-            שלום {user?.full_name?.split(' ')[0] || 'משתמש'} 👋
+          <h2 className="text-2xl md:text-3xl lg:text-4xl font-bold text-white mb-3">
+            שלום {(user?.custom_name || user?.full_name || 'משתמש').split(' ')[0]} 👋
           </h2>
-          <p className="text-sky-50 text-lg mb-6">
+          <p className="text-sky-50 text-base md:text-lg mb-6">
             יש לך {personalVouchers.filter(v => v.status === 'unused').length} שוברים אישיים פעילים
             {user?.family_group_id && ` ו-${familyVouchers.filter(v => v.status === 'unused').length} שוברים משפחתיים`}
           </p>

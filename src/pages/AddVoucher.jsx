@@ -1,3 +1,4 @@
+
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
@@ -58,28 +59,40 @@ export default function AddVoucher() {
   return (
     <div className="max-w-4xl mx-auto px-4 py-6">
       <Card className="border-none shadow-2xl bg-white">
-        <CardHeader className="bg-gradient-to-r from-sky-500 to-teal-500 text-white rounded-t-2xl">
-          <CardTitle className="text-2xl">הוסף שובר חדש</CardTitle>
-          <p className="text-sky-50 text-sm">בחר את שיטת ההזנה המועדפת עליך</p>
+        <CardHeader className="bg-gradient-to-r from-sky-500 to-teal-500 text-white rounded-t-2xl p-4 md:p-6">
+          <CardTitle className="text-xl md:text-2xl">הוסף שובר חדש</CardTitle>
+          <p className="text-sky-50 text-xs md:text-sm mt-1">בחר את שיטת ההזנה המועדפת עליך</p>
         </CardHeader>
-        <CardContent className="p-6">
+        <CardContent className="p-4 md:p-6">
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 gap-2 h-auto bg-gray-100 p-2">
-              <TabsTrigger value="manual" className="gap-2 flex-col md:flex-row h-auto py-3 text-xs md:text-sm whitespace-normal">
+            <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 gap-1 md:gap-2 h-auto bg-gray-100 p-1 md:p-2">
+              <TabsTrigger 
+                value="manual" 
+                className="flex flex-col items-center justify-center gap-1 md:gap-2 h-auto py-2 md:py-3 px-1 md:px-2 text-xs md:text-sm"
+              >
                 <Edit3 className="w-4 h-4 flex-shrink-0" />
-                <span className="text-center">הזנה ידנית</span>
+                <span className="text-center leading-tight">הזנה<br className="md:hidden" /> ידנית</span>
               </TabsTrigger>
-              <TabsTrigger value="image" className="gap-2 flex-col md:flex-row h-auto py-3 text-xs md:text-sm whitespace-normal">
+              <TabsTrigger 
+                value="image" 
+                className="flex flex-col items-center justify-center gap-1 md:gap-2 h-auto py-2 md:py-3 px-1 md:px-2 text-xs md:text-sm"
+              >
                 <ImageIcon className="w-4 h-4 flex-shrink-0" />
-                <span className="text-center">העלאת תמונה</span>
+                <span className="text-center leading-tight">העלאת<br className="md:hidden" /> תמונה</span>
               </TabsTrigger>
-              <TabsTrigger value="barcode" className="gap-2 flex-col md:flex-row h-auto py-3 text-xs md:text-sm whitespace-normal">
+              <TabsTrigger 
+                value="barcode" 
+                className="flex flex-col items-center justify-center gap-1 md:gap-2 h-auto py-2 md:py-3 px-1 md:px-2 text-xs md:text-sm"
+              >
                 <Barcode className="w-4 h-4 flex-shrink-0" />
-                <span className="text-center">סריקת ברקוד</span>
+                <span className="text-center leading-tight">סריקת<br className="md:hidden" /> ברקוד</span>
               </TabsTrigger>
-              <TabsTrigger value="sms" className="gap-2 flex-col md:flex-row h-auto py-3 text-xs md:text-sm whitespace-normal">
+              <TabsTrigger 
+                value="sms" 
+                className="flex flex-col items-center justify-center gap-1 md:gap-2 h-auto py-2 md:py-3 px-1 md:px-2 text-xs md:text-sm"
+              >
                 <MessageSquare className="w-4 h-4 flex-shrink-0" />
-                <span className="text-center">זיהוי מ-SMS</span>
+                <span className="text-center leading-tight">זיהוי<br className="md:hidden" /> מ-SMS</span>
               </TabsTrigger>
             </TabsList>
 
