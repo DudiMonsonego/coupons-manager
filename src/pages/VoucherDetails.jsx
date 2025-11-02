@@ -51,6 +51,10 @@ export default function VoucherDetails() {
     queryFn: () => base44.auth.me(),
   });
 
+  // Check permissions
+  const canEdit = user && ['owner', 'admin', 'editor'].includes(user.role);
+  const canDelete = user && ['owner', 'admin'].includes(user.role);
+
   const updateVoucherMutation = useMutation({
     mutationFn: (data) => base44.entities.Voucher.update(voucherId, data),
     onSuccess: () => {
@@ -104,6 +108,20 @@ export default function VoucherDetails() {
   }
 
   if (isEditing) {
+    if (!canEdit) {
+      return (
+        <div className="max-w-4xl mx-auto px-4 py-6">
+          <Card className="border-none shadow-2xl">
+            <CardContent className="p-12 text-center">
+              <h2 className="text-2xl font-bold text-gray-800 mb-2">אין הרשאה</h2>
+              <p className="text-gray-600 mb-6">אין לך הרשאה לערוך שוברים</p>
+              <Button onClick={() => setIsEditing(false)}>חזור</Button>
+            </CardContent>
+          </Card>
+        </div>
+      );
+    }
+
     return (
       <div className="max-w-4xl mx-auto px-4 py-6">
         <Card className="border-none shadow-2xl">
@@ -145,21 +163,25 @@ export default function VoucherDetails() {
           חזור
         </Button>
         <div className="flex gap-2">
-          <Button
-            variant="outline"
-            onClick={() => archiveVoucherMutation.mutate()}
-            className="gap-2"
-          >
-            <Archive className="w-4 h-4" />
-            העבר לארכיון
-          </Button>
-          <Button
-            onClick={() => setIsEditing(true)}
-            className="bg-sky-500 hover:bg-sky-600 gap-2"
-          >
-            <Edit className="w-4 h-4" />
-            ערוך
-          </Button>
+          {canDelete && (
+            <Button
+              variant="outline"
+              onClick={() => archiveVoucherMutation.mutate()}
+              className="gap-2"
+            >
+              <Archive className="w-4 h-4" />
+              העבר לארכיון
+            </Button>
+          )}
+          {canEdit && (
+            <Button
+              onClick={() => setIsEditing(true)}
+              className="bg-sky-500 hover:bg-sky-600 gap-2"
+            >
+              <Edit className="w-4 h-4" />
+              ערוך
+            </Button>
+          )}
         </div>
       </div>
 

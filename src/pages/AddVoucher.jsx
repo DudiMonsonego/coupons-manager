@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
@@ -5,8 +6,9 @@ import { useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { MessageSquare, Image as ImageIcon, Edit3 } from "lucide-react";
+import { MessageSquare, Image as ImageIcon, Edit3, Shield } from "lucide-react";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button"; // Import Button component
 
 import SmsUpload from "../components/voucher/SmsUpload";
 import ImageUpload from "../components/voucher/ImageUpload";
@@ -22,6 +24,9 @@ export default function AddVoucher() {
     queryFn: () => base44.auth.me(),
     initialData: null,
   });
+
+  // Check permissions
+  const canAddVoucher = user && ['owner', 'admin', 'editor'].includes(user.role);
 
   // Initialize family for new users
   useEffect(() => {
@@ -104,6 +109,27 @@ export default function AddVoucher() {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="w-16 h-16 border-4 border-sky-500 border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  if (!canAddVoucher) {
+    return (
+      <div className="max-w-4xl mx-auto px-4 py-6">
+        <Card className="border-none shadow-2xl bg-white">
+          <CardContent className="p-12 text-center">
+            <div className="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <Shield className="w-10 h-10 text-red-600" />
+            </div>
+            <h2 className="text-2xl font-bold text-gray-800 mb-2">אין הרשאה</h2>
+            <p className="text-gray-600 mb-6">
+              אין לך הרשאה להוסיף שוברים. רק בעלים, מנהלים ועורכים יכולים להוסיף שוברים.
+            </p>
+            <Button onClick={() => navigate(createPageUrl("Dashboard"))}>
+              חזור לדשבורד
+            </Button>
+          </CardContent>
+        </Card>
       </div>
     );
   }
