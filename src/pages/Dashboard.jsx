@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -30,8 +30,9 @@ export default function Dashboard() {
   const [showTerms, setShowTerms] = useState(false);
   const [showPin, setShowPin] = useState(false);
   const [pinVerified, setPinVerified] = useState(false);
+  const initializingRef = useRef(false);
 
-  const { data: user } = useQuery({
+  const { data: user, refetch: refetchUser } = useQuery({
     queryKey: ['user'],
     queryFn: () => base44.auth.me(),
     initialData: null,
@@ -86,10 +87,10 @@ export default function Dashboard() {
 
   useEffect(() => {
     const initializeFamily = async () => {
-      if (!user || user.family_id) return;
-      
-      // Wait for terms acceptance before initializing family
+      if (!user || user.family_id || initializingRef.current) return;
       if (!user.terms_accepted) return;
+
+      initializingRef.current = true;
 
       try {
         const invitations = await base44.entities.FamilyInvitation.filter({
@@ -104,8 +105,9 @@ export default function Dashboard() {
             family_id: invitation.family_id,
             role: 'editor',
           });
-          queryClient.invalidateQueries({ queryKey: ['user'] });
+          await refetchUser();
           toast.success("הצטרפת למשפחה בהצלחה!");
+          initializingRef.current = false;
           return;
         }
 
@@ -121,16 +123,18 @@ export default function Dashboard() {
           role: 'owner',
         });
 
-        queryClient.invalidateQueries({ queryKey: ['user'] });
+        await refetchUser();
         toast.success("משפחה חדשה נוצרה עבורך!");
+        initializingRef.current = false;
       } catch (error) {
         console.error("Error initializing family:", error);
-        toast.error("שגיאה ביצירת המשפחה");
+        toast.error(`שגיאה: ${error.message || 'לא ניתן ליצור משפחה'}`);
+        initializingRef.current = false;
       }
     };
 
     initializeFamily();
-  }, [user, queryClient]);
+  }, [user, refetchUser]);
 
   const { data: allVouchers, isLoading } = useQuery({
     queryKey: ['vouchers', user?.family_id],

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef } from "react";
 import { base44 } from "@/api/base44Client";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
@@ -13,9 +13,9 @@ import ManualForm from "../components/voucher/ManualForm";
 export default function AddVoucher() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [isInitializing, setIsInitializing] = useState(false);
+  const initializingRef = useRef(false);
 
-  const { data: user } = useQuery({
+  const { data: user, refetch: refetchUser } = useQuery({
     queryKey: ['user'],
     queryFn: () => base44.auth.me(),
     initialData: null,
@@ -23,13 +23,11 @@ export default function AddVoucher() {
 
   useEffect(() => {
     const initializeFamily = async () => {
-      if (!user || user.family_id) return;
-      
-      // Wait for terms acceptance before initializing family
+      if (!user || user.family_id || initializingRef.current) return;
       if (!user.terms_accepted) return;
 
-      setIsInitializing(true);
-      
+      initializingRef.current = true;
+
       try {
         const invitations = await base44.entities.FamilyInvitation.filter({
           invited_email: user.email,
@@ -43,9 +41,9 @@ export default function AddVoucher() {
             family_id: invitation.family_id,
             role: 'editor',
           });
-          queryClient.invalidateQueries({ queryKey: ['user'] });
+          await refetchUser();
           toast.success("הצטרפת למשפחה בהצלחה!");
-          setIsInitializing(false);
+          initializingRef.current = false;
           return;
         }
 
@@ -61,18 +59,18 @@ export default function AddVoucher() {
           role: 'owner',
         });
 
-        queryClient.invalidateQueries({ queryKey: ['user'] });
+        await refetchUser();
         toast.success("משפחה חדשה נוצרה עבורך!");
-        setIsInitializing(false);
+        initializingRef.current = false;
       } catch (error) {
         console.error("Error initializing family:", error);
-        toast.error("שגיאה ביצירת המשפחה");
-        setIsInitializing(false);
+        toast.error(`שגיאה: ${error.message || 'לא ניתן ליצור משפחה'}`);
+        initializingRef.current = false;
       }
     };
 
     initializeFamily();
-  }, [user, queryClient]);
+  }, [user, refetchUser]);
 
   const createVoucherMutation = useMutation({
     mutationFn: (data) => base44.entities.Voucher.create(data),
@@ -118,8 +116,7 @@ export default function AddVoucher() {
     );
   }
 
-  // Wait for family initialization to complete
-  if (isInitializing || (!user.family_id && user.terms_accepted)) {
+  if (!user.family_id) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
