@@ -1,4 +1,3 @@
-
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -11,7 +10,7 @@ import { ArrowRight, Edit, Archive, Shield, ExternalLink, MessageSquare, Eye } f
 import ManualForm from "../components/voucher/ManualForm";
 import { format } from "date-fns";
 import { he } from "date-fns/locale";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"; // Added imports
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 const categoryNames = {
   food_drink: "מזון ומשקאות",
@@ -38,7 +37,7 @@ export default function VoucherDetails() {
   const urlParams = new URLSearchParams(window.location.search);
   const voucherId = urlParams.get('id');
   const [isEditing, setIsEditing] = useState(false);
-  const [showSmsImage, setShowSmsImage] = useState(false); // New state
+  const [showSmsImage, setShowSmsImage] = useState(false);
 
   const { data: user } = useQuery({
     queryKey: ['user'],
@@ -57,7 +56,6 @@ export default function VoucherDetails() {
     enabled: !!voucherId && !!user?.family_id,
   });
 
-  // Check permissions
   const canEdit = user && ['owner', 'admin', 'editor'].includes(user.role);
   const canDelete = user && ['owner', 'admin'].includes(user.role);
 
@@ -79,7 +77,6 @@ export default function VoucherDetails() {
   });
 
   const handleUpdate = async (data) => {
-    // Only calculate remaining if we have a numeric value
     let updateData = { ...data };
     
     if (data.value_numeric !== null && data.value_numeric !== undefined) {
@@ -90,7 +87,6 @@ export default function VoucherDetails() {
       updateData.remaining_amount = remaining;
       updateData.status = remaining === 0 ? 'fully_used' : (data.used_amount > 0 ? 'partially_used' : 'unused');
     } else {
-      // For text-only values, don't set remaining_amount
       updateData.remaining_amount = null;
       updateData.status = 'unused';
     }
@@ -172,9 +168,15 @@ export default function VoucherDetails() {
     );
   }
 
-  // Safe value display
-  const displayValue = voucher.value || (voucher.value_numeric ? `₪${voucher.value_numeric.toLocaleString()}` : "לא צוין");
-  const displayRemaining = voucher.value_numeric ? (voucher.remaining_amount ?? voucher.value_numeric) : null;
+  // Safe value display - handle null/undefined
+  const displayValue = voucher.value || 
+    (voucher.value_numeric !== null && voucher.value_numeric !== undefined 
+      ? `₪${voucher.value_numeric.toLocaleString()}` 
+      : "לא צוין");
+  
+  const displayRemaining = (voucher.value_numeric !== null && voucher.value_numeric !== undefined) 
+    ? (voucher.remaining_amount ?? voucher.value_numeric) 
+    : null;
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-6 space-y-6">
@@ -267,7 +269,7 @@ export default function VoucherDetails() {
             )}
           </div>
 
-          {voucher.is_partial && voucher.used_amount > 0 && voucher.value_numeric && (
+          {voucher.is_partial && voucher.used_amount > 0 && voucher.value_numeric !== null && voucher.value_numeric !== undefined && (
             <div className="bg-yellow-50 rounded-2xl p-6 border border-yellow-200 text-right">
               <div className="flex items-center justify-between mb-3">
                 <span className="font-medium text-gray-700">כבר נוצל</span>
@@ -285,7 +287,6 @@ export default function VoucherDetails() {
             </div>
           )}
 
-          {/* SMS Image Section */}
           {voucher.sms_image_url && (
             <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-2xl p-6 border-2 border-blue-200">
               <div className="flex items-center gap-2 mb-3 text-right">
@@ -362,7 +363,6 @@ export default function VoucherDetails() {
         </CardContent>
       </Card>
 
-      {/* SMS Image Dialog */}
       <Dialog open={showSmsImage} onOpenChange={setShowSmsImage}>
         <DialogContent className="max-w-4xl max-h-[90vh] p-0">
           <DialogHeader className="p-4 pb-0">

@@ -45,7 +45,11 @@ export default function VoucherCard({ voucher, viewMode, onDelete, canEdit = tru
   const daysUntilExpiry = differenceInDays(new Date(voucher.expiry_date), new Date());
   const isExpiringSoon = daysUntilExpiry >= 0 && daysUntilExpiry <= 7;
 
-  const displayValue = voucher.value || (voucher.value_numeric ? `₪${voucher.value_numeric.toLocaleString()}` : "");
+  // Safe display value - handle null/undefined
+  const displayValue = voucher.value || 
+    (voucher.value_numeric !== null && voucher.value_numeric !== undefined 
+      ? `₪${voucher.value_numeric.toLocaleString()}` 
+      : "לא צוין");
   
   const categoryInfo = categoryConfig[voucher.category] || categoryConfig.other;
   const CategoryIcon = categoryInfo.icon;
@@ -204,7 +208,7 @@ export default function VoucherCard({ voucher, viewMode, onDelete, canEdit = tru
               </span>
             </div>
             
-            {voucher.is_partial && voucher.used_amount > 0 && voucher.value_numeric && (
+            {voucher.is_partial && voucher.used_amount > 0 && voucher.value_numeric !== null && voucher.value_numeric !== undefined && (
               <div className="bg-amber-50 rounded-lg p-2 border border-amber-200">
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-gray-600">נוצל:</span>
