@@ -1,24 +1,68 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Save, Sparkles } from "lucide-react";
+import { Save, UtensilsCrossed, Pill, PartyPopper, Fuel, Gift, Shirt, Palmtree, Banknote, Tag } from "lucide-react";
 import { base44 } from "@/api/base44Client";
-import { toast } from "sonner";
 
-const categoryNames = {
-  food_drink: "מזון ומשקאות",
-  pharmacy: "פארם",
-  entertainment: "בילויים",
-  fuel: "דלק",
-  gifts: "מתנות",
-  clothing: "ביגוד",
-  attractions: "אטרקציות",
-  cash_voucher: "שובר כספי",
-  other: "אחר"
+const categoryConfig = {
+  food_drink: { 
+    name: "מזון ומשקאות", 
+    icon: UtensilsCrossed,
+    gradient: "from-green-500 to-emerald-600",
+    color: "text-green-600"
+  },
+  pharmacy: { 
+    name: "פארם", 
+    icon: Pill,
+    gradient: "from-blue-500 to-cyan-600",
+    color: "text-blue-600"
+  },
+  entertainment: { 
+    name: "בילויים", 
+    icon: PartyPopper,
+    gradient: "from-purple-500 to-pink-600",
+    color: "text-purple-600"
+  },
+  fuel: { 
+    name: "דלק", 
+    icon: Fuel,
+    gradient: "from-orange-500 to-red-600",
+    color: "text-orange-600"
+  },
+  gifts: { 
+    name: "מתנות", 
+    icon: Gift,
+    gradient: "from-pink-500 to-rose-600",
+    color: "text-pink-600"
+  },
+  clothing: { 
+    name: "ביגוד", 
+    icon: Shirt,
+    gradient: "from-indigo-500 to-blue-600",
+    color: "text-indigo-600"
+  },
+  attractions: { 
+    name: "אטרקציות", 
+    icon: Palmtree,
+    gradient: "from-yellow-500 to-amber-600",
+    color: "text-yellow-600"
+  },
+  cash_voucher: { 
+    name: "שובר כספי", 
+    icon: Banknote,
+    gradient: "from-emerald-500 to-teal-600",
+    color: "text-emerald-600"
+  },
+  other: { 
+    name: "אחר", 
+    icon: Tag,
+    gradient: "from-gray-500 to-slate-600",
+    color: "text-gray-600"
+  }
 };
 
 export default function ManualForm({ onSubmit, isLoading, initialData, user }) {
@@ -39,63 +83,6 @@ export default function ManualForm({ onSubmit, isLoading, initialData, user }) {
     brand_logo_url: "",
   });
   const [uploading, setUploading] = useState(false);
-  const [detectingBrand, setDetectingBrand] = useState(false);
-
-  // Auto-detect brand from name
-  useEffect(() => {
-    const detectBrand = async () => {
-      if (!formData.name || formData.name.length < 3) return;
-      if (formData.brand_logo_url) return;
-      
-      setDetectingBrand(true);
-      try {
-        const result = await base44.integrations.Core.InvokeLLM({
-          prompt: `
-אני צריך לזהות מותג מתוך השם הבא: "${formData.name}"
-
-אם זה מותג ידוע בישראל (כמו: סופר-פארם, רמי לוי, ויקטורי, ריבר, רולדין, פיצה האט, מקדונלדס, בורגר קינג, KFC, דומינוס פיצה, אמריקן אקספרס, ארומה וכו'), תחזיר JSON עם:
-{
-  "is_brand": true,
-  "brand_name": "שם המותג",
-  "logo_url": "כתובת URL ללוגו של המותג מגוגל או אתר רשמי"
-}
-
-אם זה לא מותג מוכר או לא ברור, תחזיר:
-{
-  "is_brand": false
-}
-
-חשוב: הלוגו חייב להיות URL אמיתי ועובד מהאינטרנט.
-          `,
-          response_json_schema: {
-            type: "object",
-            properties: {
-              is_brand: { type: "boolean" },
-              brand_name: { type: "string" },
-              logo_url: { type: "string" }
-            }
-          }
-        });
-
-        if (result.is_brand && result.logo_url) {
-          setFormData(prev => ({
-            ...prev,
-            brand_logo_url: result.logo_url
-          }));
-          toast.success(`זוהה מותג: ${result.brand_name}`);
-        }
-      } catch (error) {
-        console.error("Error detecting brand:", error);
-      }
-      setDetectingBrand(false);
-    };
-
-    const timer = setTimeout(() => {
-      detectBrand();
-    }, 1000);
-
-    return () => clearTimeout(timer);
-  }, [formData.name]);
 
   const handleChange = (field, value) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -127,10 +114,8 @@ export default function ManualForm({ onSubmit, isLoading, initialData, user }) {
       }
     }
     
-    // Only use explicit value_numeric if provided, otherwise use parsed
     const finalValueNumeric = formData.value_numeric ? parseFloat(formData.value_numeric) : valueNumeric;
     
-    // Calculate remaining amount only if we have a numeric value
     let remaining = null;
     if (finalValueNumeric !== null) {
       remaining = formData.is_partial 
@@ -147,56 +132,62 @@ export default function ManualForm({ onSubmit, isLoading, initialData, user }) {
     });
   };
 
+  const CategoryIcon = categoryConfig[formData.category]?.icon || Tag;
+
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="grid md:grid-cols-2 gap-6">
         <div className="space-y-2">
-          <Label htmlFor="name" className="text-right block">שם השובר *</Label>
-          <div className="relative">
-            <Input
-              id="name"
-              value={formData.name}
-              onChange={(e) => handleChange("name", e.target.value)}
-              placeholder="לדוגמה: שובר לריבר"
-              required
-              className="border-sky-200 text-right"
-              dir="rtl"
-            />
-            {detectingBrand && (
-              <div className="absolute left-3 top-1/2 -translate-y-1/2">
-                <Sparkles className="w-4 h-4 text-purple-500 animate-pulse" />
-              </div>
-            )}
-          </div>
-          <p className="text-xs text-gray-500 text-right">
-            💡 AI יזהה אוטומטית לוגו של מותגים מוכרים
-          </p>
+          <Label htmlFor="name" className="text-right block font-semibold">שם השובר *</Label>
+          <Input
+            id="name"
+            value={formData.name}
+            onChange={(e) => handleChange("name", e.target.value)}
+            placeholder="לדוגמה: שובר לריבר"
+            required
+            className="border-2 border-violet-200 focus:border-violet-500 text-right text-lg"
+            dir="rtl"
+          />
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="category" className="text-right block">קטגוריה</Label>
+          <Label htmlFor="category" className="text-right block font-semibold">קטגוריה</Label>
           <Select value={formData.category} onValueChange={(value) => handleChange("category", value)}>
-            <SelectTrigger className="border-sky-200">
+            <SelectTrigger className="border-2 border-violet-200 focus:border-violet-500">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {Object.entries(categoryNames).map(([key, value]) => (
+              {Object.entries(categoryConfig).map(([key, config]) => (
                 <SelectItem key={key} value={key}>
-                  {value}
+                  <div className="flex items-center gap-2">
+                    <config.icon className={`w-4 h-4 ${config.color}`} />
+                    {config.name}
+                  </div>
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
+          
+          {/* Category Icon Preview */}
+          <div className={`mt-3 p-4 rounded-xl bg-gradient-to-br ${categoryConfig[formData.category].gradient} flex items-center gap-3`}>
+            <div className="w-12 h-12 bg-white/20 backdrop-blur rounded-xl flex items-center justify-center">
+              <CategoryIcon className="w-6 h-6 text-white" />
+            </div>
+            <div className="flex-1 text-right text-white">
+              <p className="text-sm font-medium opacity-90">אייקון הקטגוריה</p>
+              <p className="text-xs opacity-75">יוצג בכרטיס השובר</p>
+            </div>
+          </div>
         </div>
 
         <div className="space-y-2 md:col-span-2">
-          <Label htmlFor="value" className="text-right block">שווי הקופון</Label>
+          <Label htmlFor="value" className="text-right block font-semibold">שווי הקופון</Label>
           <Input
             id="value"
             value={formData.value}
             onChange={(e) => handleChange("value", e.target.value)}
             placeholder='למשל: "100" או "כוס משקה בגודל M"'
-            className="border-sky-200 text-right"
+            className="border-2 border-violet-200 focus:border-violet-500 text-right text-lg"
             dir="rtl"
           />
           <p className="text-xs text-gray-500 text-right">
@@ -205,7 +196,7 @@ export default function ManualForm({ onSubmit, isLoading, initialData, user }) {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="cost" className="text-right block">כמה עלה (ש"ח)</Label>
+          <Label htmlFor="cost" className="text-right block font-semibold">כמה עלה (ש"ח)</Label>
           <Input
             id="cost"
             type="number"
@@ -213,65 +204,62 @@ export default function ManualForm({ onSubmit, isLoading, initialData, user }) {
             value={formData.cost}
             onChange={(e) => handleChange("cost", e.target.value)}
             placeholder="0"
-            className="border-sky-200 text-right"
+            className="border-2 border-violet-200 focus:border-violet-500 text-right"
             dir="rtl"
           />
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="tag" className="text-right block">תגית</Label>
+          <Label htmlFor="tag" className="text-right block font-semibold">תגית</Label>
           <Input
             id="tag"
             value={formData.tag}
             onChange={(e) => handleChange("tag", e.target.value)}
             placeholder='לדוגמה: "חג", "עבודה"'
-            className="border-sky-200 text-right"
+            className="border-2 border-violet-200 focus:border-violet-500 text-right"
             dir="rtl"
           />
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="code" className="text-right block">קוד קופון</Label>
+          <Label htmlFor="code" className="text-right block font-semibold">קוד קופון</Label>
           <Input
             id="code"
             value={formData.code}
             onChange={(e) => handleChange("code", e.target.value)}
             placeholder="קוד הקופון"
-            className="border-sky-200 text-right"
+            className="border-2 border-violet-200 focus:border-violet-500 text-right"
             dir="rtl"
           />
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="link" className="text-right block">קישור לקופון</Label>
+          <Label htmlFor="link" className="text-right block font-semibold">קישור לקופון</Label>
           <Input
             id="link"
             type="url"
             value={formData.link}
             onChange={(e) => handleChange("link", e.target.value)}
             placeholder="https://example.com/voucher"
-            className="border-sky-200 text-right"
+            className="border-2 border-violet-200 focus:border-violet-500 text-right"
             dir="ltr"
           />
-          <p className="text-xs text-gray-500 text-right">
-            קישור לדף הקופון באתר
-          </p>
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="expiry_date" className="text-right block">תאריך תוקף *</Label>
+          <Label htmlFor="expiry_date" className="text-right block font-semibold">תאריך תוקף *</Label>
           <Input
             id="expiry_date"
             type="date"
             value={formData.expiry_date}
             onChange={(e) => handleChange("expiry_date", e.target.value)}
             required
-            className="border-sky-200"
+            className="border-2 border-violet-200 focus:border-violet-500"
           />
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="image" className="text-right block">תמונת הקופון</Label>
+          <Label htmlFor="image" className="text-right block font-semibold">תמונת הקופון</Label>
           <div className="flex items-center gap-2">
             <Input
               id="image"
@@ -279,60 +267,31 @@ export default function ManualForm({ onSubmit, isLoading, initialData, user }) {
               accept="image/*"
               onChange={handleImageUpload}
               disabled={uploading}
-              className="border-sky-200"
+              className="border-2 border-violet-200"
             />
-            {uploading && <div className="w-5 h-5 border-2 border-sky-500 border-t-transparent rounded-full animate-spin" />}
+            {uploading && <div className="w-5 h-5 border-2 border-violet-500 border-t-transparent rounded-full animate-spin" />}
           </div>
           {formData.image_url && (
-            <img src={formData.image_url} alt="תצוגה מקדימה" className="w-full h-32 object-cover rounded-lg mt-2" />
+            <img src={formData.image_url} alt="תצוגה מקדימה" className="w-full h-32 object-cover rounded-xl mt-2 border-2 border-violet-200" />
           )}
         </div>
-
-        {formData.brand_logo_url && (
-          <div className="space-y-2 md:col-span-2">
-            <Label className="text-right block">לוגו מותג (זוהה אוטומטית)</Label>
-            <div className="flex items-center gap-4 p-4 bg-purple-50 border border-purple-200 rounded-lg">
-              <img 
-                src={formData.brand_logo_url} 
-                alt="לוגו מותג" 
-                className="w-16 h-16 object-contain rounded-lg bg-white p-2"
-                onError={(e) => {
-                  e.target.style.display = 'none';
-                  setFormData(prev => ({ ...prev, brand_logo_url: "" }));
-                }}
-              />
-              <div className="flex-1 text-right">
-                <p className="text-sm font-medium text-purple-900">לוגו מותג זוהה ✨</p>
-                <p className="text-xs text-purple-700">המערכת זיהתה את המותג אוטומטית</p>
-              </div>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => setFormData(prev => ({ ...prev, brand_logo_url: "" }))}
-              >
-                הסר
-              </Button>
-            </div>
-          </div>
-        )}
       </div>
 
-      <div className="space-y-4 bg-sky-50 rounded-lg p-4 border border-sky-200 text-right">
+      <div className="space-y-4 bg-gradient-to-br from-violet-50 to-purple-50 rounded-xl p-6 border-2 border-violet-200 text-right">
         <div className="flex items-center gap-2">
           <Checkbox
             id="is_partial"
             checked={formData.is_partial}
             onCheckedChange={(checked) => handleChange("is_partial", checked)}
           />
-          <Label htmlFor="is_partial" className="font-medium cursor-pointer">
+          <Label htmlFor="is_partial" className="font-semibold cursor-pointer">
             שובר ניתן לניצול חלקי
           </Label>
         </div>
 
         {formData.is_partial && (
           <div className="space-y-2 mr-6">
-            <Label htmlFor="used_amount" className="text-right block">כמה נוצל (ש"ח)</Label>
+            <Label htmlFor="used_amount" className="text-right block font-semibold">כמה נוצל (ש"ח)</Label>
             <Input
               id="used_amount"
               type="number"
@@ -340,13 +299,13 @@ export default function ManualForm({ onSubmit, isLoading, initialData, user }) {
               value={formData.used_amount}
               onChange={(e) => handleChange("used_amount", e.target.value)}
               placeholder="0"
-              className="border-sky-200 bg-white text-right"
+              className="border-2 border-violet-200 focus:border-violet-500 bg-white text-right"
               dir="rtl"
             />
             {(() => {
               const valueNumeric = formData.value_numeric || (formData.value ? parseFloat(formData.value.match(/\d+(\.\d+)?/)?.[0]) : null);
               return valueNumeric && formData.used_amount && parseFloat(formData.used_amount) > 0 && (
-                <p className="text-sm text-gray-600">
+                <p className="text-sm text-violet-700 font-medium">
                   יתרה: ₪{(valueNumeric - parseFloat(formData.used_amount)).toFixed(2)}
                 </p>
               );
@@ -356,13 +315,13 @@ export default function ManualForm({ onSubmit, isLoading, initialData, user }) {
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="notes" className="text-right block">הערות</Label>
+        <Label htmlFor="notes" className="text-right block font-semibold">הערות</Label>
         <Textarea
           id="notes"
           value={formData.notes}
           onChange={(e) => handleChange("notes", e.target.value)}
           placeholder="הערות נוספות..."
-          className="border-sky-200 text-right"
+          className="border-2 border-violet-200 focus:border-violet-500 text-right"
           rows={3}
           dir="rtl"
         />
@@ -372,7 +331,7 @@ export default function ManualForm({ onSubmit, isLoading, initialData, user }) {
         type="submit"
         size="lg"
         disabled={isLoading}
-        className="w-full bg-gradient-to-r from-sky-500 to-teal-500 hover:from-sky-600 hover:to-teal-600"
+        className="w-full bg-gradient-to-r from-violet-500 to-purple-600 hover:from-violet-600 hover:to-purple-700 text-white shadow-xl hover:shadow-2xl transition-all duration-300"
       >
         {isLoading ? (
           <>

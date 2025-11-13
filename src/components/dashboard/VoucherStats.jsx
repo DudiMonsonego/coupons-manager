@@ -1,25 +1,9 @@
 import React from "react";
 import { Card, CardContent } from "@/components/ui/card";
-import { Ticket, DollarSign, AlertCircle, TrendingDown } from "lucide-react";
+import { Ticket, AlertCircle } from "lucide-react";
 import { differenceInDays } from "date-fns";
 
-const categoryNames = {
-  food: "מזון",
-  pharmacy: "פארם",
-  entertainment: "בילויים",
-  fuel: "דלק",
-  gifts: "מתנות",
-  clothing: "ביגוד",
-  attractions: "אטרקציות",
-  other: "אחר"
-};
-
 export default function VoucherStats({ vouchers }) {
-  const totalValue = vouchers.reduce((sum, v) => {
-    if (v.status === 'expired' || v.status === 'fully_used') return sum;
-    return sum + (v.remaining_amount || v.value || 0);
-  }, 0);
-
   const unusedCount = vouchers.filter(v => v.status === 'unused').length;
   const partiallyUsedCount = vouchers.filter(v => v.status === 'partially_used').length;
 
@@ -31,55 +15,45 @@ export default function VoucherStats({ vouchers }) {
     return daysUntilExpiry >= 0 && daysUntilExpiry <= 30;
   }).length;
 
-  // Calculate total savings (difference between cost and value)
-  const totalSavings = vouchers.reduce((sum, v) => {
-    if (v.cost && v.value) {
-      return sum + (v.value - v.cost);
-    }
-    return sum;
-  }, 0);
-
   const stats = [
     {
-      title: "סה\"כ שוברים פעילים",
+      title: "שוברים פעילים",
       value: unusedCount + partiallyUsedCount,
       icon: Ticket,
-      color: "from-sky-400 to-sky-600",
-      bgColor: "bg-sky-50",
+      gradient: "from-violet-500 to-purple-600",
+      bgGradient: "from-violet-50 to-purple-50",
+      iconBg: "bg-gradient-to-br from-violet-400 to-purple-500",
     },
     {
-      title: "שווי כולל",
-      value: `₪${totalValue.toLocaleString()}`,
-      icon: DollarSign,
-      color: "from-emerald-400 to-emerald-600",
-      bgColor: "bg-emerald-50",
-    },
-    {
-      title: "פוקעים בקרוב",
+      title: "פוקעים בחודש הקרוב",
       value: expiringSoonCount,
       icon: AlertCircle,
-      color: "from-orange-400 to-orange-600",
-      bgColor: "bg-orange-50",
-    },
-    {
-      title: "חסכת עד כה",
-      value: totalSavings > 0 ? `₪${totalSavings.toLocaleString()}` : "-",
-      icon: TrendingDown,
-      color: "from-purple-400 to-purple-600",
-      bgColor: "bg-purple-50",
+      gradient: "from-amber-500 to-orange-600",
+      bgGradient: "from-amber-50 to-orange-50",
+      iconBg: "bg-gradient-to-br from-amber-400 to-orange-500",
     },
   ];
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
       {stats.map((stat, index) => (
-        <Card key={index} className="border-none shadow-lg hover:shadow-xl transition-shadow">
-          <CardContent className="p-6">
-            <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${stat.color} ${stat.bgColor} flex items-center justify-center mb-4`}>
-              <stat.icon className="w-6 h-6 text-white" />
+        <Card 
+          key={index} 
+          className={`border-none shadow-xl hover:shadow-2xl transition-all duration-300 bg-gradient-to-br ${stat.bgGradient} overflow-hidden relative group`}
+        >
+          <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full -translate-y-16 translate-x-16 group-hover:scale-150 transition-transform duration-500" />
+          <CardContent className="p-8 relative z-10">
+            <div className="flex items-center justify-between">
+              <div className="text-right flex-1">
+                <p className="text-sm font-medium text-gray-600 mb-2">{stat.title}</p>
+                <p className={`text-5xl font-bold bg-gradient-to-r ${stat.gradient} bg-clip-text text-transparent`}>
+                  {stat.value}
+                </p>
+              </div>
+              <div className={`w-20 h-20 rounded-2xl ${stat.iconBg} flex items-center justify-center shadow-lg`}>
+                <stat.icon className="w-10 h-10 text-white" />
+              </div>
             </div>
-            <p className="text-sm text-gray-500 mb-1">{stat.title}</p>
-            <p className="text-2xl font-bold text-gray-800">{stat.value}</p>
           </CardContent>
         </Card>
       ))}

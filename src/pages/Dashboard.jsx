@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -225,33 +226,33 @@ export default function Dashboard() {
         onCancel={() => {}}
       />
 
-      <div className="relative overflow-hidden bg-gradient-to-br from-sky-500 via-teal-500 to-emerald-500 rounded-3xl p-6 md:p-8 shadow-2xl">
+      <div className="relative overflow-hidden bg-gradient-to-br from-violet-500 via-purple-600 to-pink-600 rounded-3xl p-8 md:p-12 shadow-2xl">
+        <div className="absolute top-0 left-0 w-full h-full opacity-20">
+          <div className="absolute top-10 right-10 w-40 h-40 bg-white rounded-full blur-3xl animate-pulse" />
+          <div className="absolute bottom-10 left-10 w-56 h-56 bg-white rounded-full blur-3xl animate-pulse delay-300" />
+        </div>
         <div className="relative z-10 text-right">
-          <h2 className="text-2xl md:text-3xl lg:text-4xl font-bold text-white mb-3">
+          <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold text-white mb-4 drop-shadow-lg">
             שלום {(user?.custom_name || user?.full_name || 'משתמש').split(' ')[0]} 👋
           </h2>
-          <p className="text-sky-50 text-base md:text-lg mb-6">
-            יש לך {activeVouchersCount} שוברים פעילים במשפחה
+          <p className="text-purple-100 text-lg md:text-xl mb-8">
+            יש לך <span className="font-bold text-2xl text-white">{activeVouchersCount}</span> שוברים פעילים במשפחה
           </p>
           {canAddVoucher && (
             <Link to={createPageUrl("AddVoucher")}>
-              <Button size="lg" className="bg-white text-sky-600 hover:bg-sky-50 shadow-xl">
-                <Plus className="w-5 h-5 ml-2" />
+              <Button size="lg" className="bg-white text-purple-600 hover:bg-purple-50 shadow-xl hover:shadow-2xl transition-all duration-300 text-lg px-8 py-6">
+                <Plus className="w-6 h-6 ml-2" />
                 הוסף שובר חדש
               </Button>
             </Link>
           )}
-        </div>
-        <div className="absolute top-0 left-0 w-full h-full opacity-10">
-          <div className="absolute top-10 right-10 w-32 h-32 bg-white rounded-full blur-3xl" />
-          <div className="absolute bottom-10 left-10 w-40 h-40 bg-white rounded-full blur-3xl" />
         </div>
       </div>
 
       <VoucherStats vouchers={allVouchers} />
       <ExpiringVouchers vouchers={allVouchers} />
 
-      <div className="bg-white rounded-2xl p-6 shadow-lg border border-sky-100">
+      <div className="bg-white/80 backdrop-blur-sm rounded-3xl p-6 shadow-xl border-2 border-purple-200">
         <div className="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between mb-6">
           <div className="relative flex-1 w-full">
             <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
@@ -259,7 +260,7 @@ export default function Dashboard() {
               placeholder="חיפוש לפי שם, קוד, הערות או תגית..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pr-10 border-sky-200 focus:border-sky-400 text-right"
+              className="pr-10 border-2 border-purple-200 focus:border-purple-500 text-right rounded-xl"
             />
           </div>
           <div className="flex gap-2">
@@ -267,7 +268,7 @@ export default function Dashboard() {
               variant={viewMode === "grid" ? "default" : "outline"}
               size="icon"
               onClick={() => handleViewModeChange("grid")}
-              className={viewMode === "grid" ? "bg-sky-500" : ""}
+              className={viewMode === "grid" ? "bg-gradient-to-r from-violet-500 to-purple-600" : "border-2"}
             >
               <Grid3x3 className="w-5 h-5" />
             </Button>
@@ -275,7 +276,7 @@ export default function Dashboard() {
               variant={viewMode === "list" ? "default" : "outline"}
               size="icon"
               onClick={() => handleViewModeChange("list")}
-              className={viewMode === "list" ? "bg-sky-500" : ""}
+              className={viewMode === "list" ? "bg-gradient-to-r from-violet-500 to-purple-600" : "border-2"}
             >
               <List className="w-5 h-5" />
             </Button>
@@ -285,14 +286,14 @@ export default function Dashboard() {
         <VoucherFilters filters={filters} setFilters={setFilters} />
       </div>
 
-      <div className="bg-white rounded-2xl p-6 shadow-lg border border-sky-100">
-        <h3 className="text-xl font-bold text-gray-800 mb-4 text-right">
+      <div className="bg-white/80 backdrop-blur-sm rounded-3xl p-6 shadow-xl border-2 border-purple-200">
+        <h3 className="text-2xl font-bold bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent mb-6 text-right">
           השוברים של המשפחה ({filteredVouchers.length})
         </h3>
         
         {isLoading ? (
           <div className="text-center py-12">
-            <div className="inline-block w-12 h-12 border-4 border-sky-500 border-t-transparent rounded-full animate-spin" />
+            <div className="inline-block w-12 h-12 border-4 border-purple-500 border-t-transparent rounded-full animate-spin" />
           </div>
         ) : filteredVouchers.length === 0 ? (
           <div className="text-center py-12">

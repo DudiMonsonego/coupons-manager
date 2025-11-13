@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Eye, Edit, Trash2, Calendar, Tag, X, ExternalLink } from "lucide-react";
+import { Eye, Trash2, Calendar, Tag, ExternalLink, UtensilsCrossed, Pill, PartyPopper, Fuel, Gift, Shirt, Palmtree, Banknote, Tag as TagIcon } from "lucide-react";
 import { format, differenceInDays } from "date-fns";
 import { he } from "date-fns/locale";
 import { Link } from "react-router-dom";
@@ -14,28 +14,16 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-const categoryNames = {
-  food_drink: "מזון ומשקאות",
-  pharmacy: "פארם",
-  entertainment: "בילויים",
-  fuel: "דלק",
-  gifts: "מתנות",
-  clothing: "ביגוד",
-  attractions: "אטרקציות",
-  cash_voucher: "שובר כספי",
-  other: "אחר"
-};
-
-const categoryColors = {
-  food_drink: "bg-green-100 text-green-800 border-green-200",
-  pharmacy: "bg-blue-100 text-blue-800 border-blue-200",
-  entertainment: "bg-purple-100 text-purple-800 border-purple-200",
-  fuel: "bg-orange-100 text-orange-800 border-orange-200",
-  gifts: "bg-pink-100 text-pink-800 border-pink-200",
-  clothing: "bg-indigo-100 text-indigo-800 border-indigo-200",
-  attractions: "bg-yellow-100 text-yellow-800 border-yellow-200",
-  cash_voucher: "bg-emerald-100 text-emerald-800 border-emerald-200",
-  other: "bg-gray-100 text-gray-800 border-gray-200"
+const categoryConfig = {
+  food_drink: { name: "מזון ומשקאות", icon: UtensilsCrossed, gradient: "from-green-500 to-emerald-600", color: "text-green-600", bgColor: "bg-green-50" },
+  pharmacy: { name: "פארם", icon: Pill, gradient: "from-blue-500 to-cyan-600", color: "text-blue-600", bgColor: "bg-blue-50" },
+  entertainment: { name: "בילויים", icon: PartyPopper, gradient: "from-purple-500 to-pink-600", color: "text-purple-600", bgColor: "bg-purple-50" },
+  fuel: { name: "דלק", icon: Fuel, gradient: "from-orange-500 to-red-600", color: "text-orange-600", bgColor: "bg-orange-50" },
+  gifts: { name: "מתנות", icon: Gift, gradient: "from-pink-500 to-rose-600", color: "text-pink-600", bgColor: "bg-pink-50" },
+  clothing: { name: "ביגוד", icon: Shirt, gradient: "from-indigo-500 to-blue-600", color: "text-indigo-600", bgColor: "bg-indigo-50" },
+  attractions: { name: "אטרקציות", icon: Palmtree, gradient: "from-yellow-500 to-amber-600", color: "text-yellow-600", bgColor: "bg-yellow-50" },
+  cash_voucher: { name: "שובר כספי", icon: Banknote, gradient: "from-emerald-500 to-teal-600", color: "text-emerald-600", bgColor: "bg-emerald-50" },
+  other: { name: "אחר", icon: TagIcon, gradient: "from-gray-500 to-slate-600", color: "text-gray-600", bgColor: "bg-gray-50" }
 };
 
 const statusNames = {
@@ -46,10 +34,10 @@ const statusNames = {
 };
 
 const statusColors = {
-  unused: "bg-green-50 text-green-700 border-green-200",
-  partially_used: "bg-yellow-50 text-yellow-700 border-yellow-200",
-  fully_used: "bg-gray-50 text-gray-700 border-gray-200",
-  expired: "bg-red-50 text-red-700 border-red-200"
+  unused: "bg-emerald-100 text-emerald-700 border-emerald-300",
+  partially_used: "bg-amber-100 text-amber-700 border-amber-300",
+  fully_used: "bg-gray-100 text-gray-700 border-gray-300",
+  expired: "bg-red-100 text-red-700 border-red-300"
 };
 
 export default function VoucherCard({ voucher, viewMode, onDelete, canEdit = true }) {
@@ -57,29 +45,36 @@ export default function VoucherCard({ voucher, viewMode, onDelete, canEdit = tru
   const daysUntilExpiry = differenceInDays(new Date(voucher.expiry_date), new Date());
   const isExpiringSoon = daysUntilExpiry >= 0 && daysUntilExpiry <= 7;
 
-  // Safe value display - can be text or number
   const displayValue = voucher.value || (voucher.value_numeric ? `₪${voucher.value_numeric.toLocaleString()}` : "");
+  
+  const categoryInfo = categoryConfig[voucher.category] || categoryConfig.other;
+  const CategoryIcon = categoryInfo.icon;
 
   if (viewMode === "list") {
     return (
       <>
-        <Card className="border-none shadow-md hover:shadow-lg transition-all">
-          <CardContent className="p-4">
+        <Card className="border-none shadow-lg hover:shadow-xl transition-all duration-300 bg-white overflow-hidden">
+          <CardContent className="p-5">
             <div className="flex items-center gap-4">
-              {(voucher.brand_logo_url || voucher.image_url) && (
+              {voucher.image_url ? (
                 <img
-                  src={voucher.brand_logo_url || voucher.image_url}
+                  src={voucher.image_url}
                   alt={voucher.name}
-                  className="w-20 h-20 rounded-lg object-cover cursor-pointer hover:opacity-80 transition-opacity bg-white p-2"
+                  className="w-20 h-20 rounded-xl object-cover cursor-pointer hover:opacity-80 transition-opacity"
                   onClick={() => setShowImageDialog(true)}
                 />
+              ) : (
+                <div 
+                  className={`w-20 h-20 rounded-xl bg-gradient-to-br ${categoryInfo.gradient} flex items-center justify-center cursor-pointer hover:scale-105 transition-transform`}
+                  onClick={() => setShowImageDialog(true)}
+                >
+                  <CategoryIcon className="w-10 h-10 text-white" />
+                </div>
               )}
+              
               <div className="flex-1 min-w-0">
                 <h3 className="font-bold text-lg text-gray-800 truncate">{voucher.name}</h3>
                 <div className="flex flex-wrap items-center gap-2 mt-2">
-                  <Badge className={`${categoryColors[voucher.category]} border`}>
-                    {categoryNames[voucher.category]}
-                  </Badge>
                   <Badge className={`${statusColors[voucher.status]} border`}>
                     {statusNames[voucher.status]}
                   </Badge>
@@ -90,12 +85,12 @@ export default function VoucherCard({ voucher, viewMode, onDelete, canEdit = tru
                     </Badge>
                   )}
                   {isExpiringSoon && (
-                    <Badge variant="destructive">פוקע בקרוב!</Badge>
+                    <Badge className="bg-red-100 text-red-700 border-red-300">פוקע בקרוב!</Badge>
                   )}
                 </div>
               </div>
               <div className="text-left">
-                <p className="text-2xl font-bold text-sky-600">
+                <p className="text-2xl font-bold bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent">
                   {displayValue}
                 </p>
                 <p className="text-sm text-gray-500 flex items-center gap-1 mt-1">
@@ -106,14 +101,14 @@ export default function VoucherCard({ voucher, viewMode, onDelete, canEdit = tru
               <div className="flex gap-2">
                 {voucher.link && (
                   <a href={voucher.link} target="_blank" rel="noopener noreferrer">
-                    <Button size="icon" variant="outline" className="hover:bg-purple-50">
+                    <Button size="icon" variant="outline" className="hover:bg-purple-50 border-2">
                       <ExternalLink className="w-4 h-4" />
                     </Button>
                   </a>
                 )}
                 {canEdit && (
                   <Link to={createPageUrl(`VoucherDetails?id=${voucher.id}`)}>
-                    <Button size="icon" variant="outline" className="hover:bg-sky-50">
+                    <Button size="icon" variant="outline" className="hover:bg-violet-50 border-2">
                       <Eye className="w-4 h-4" />
                     </Button>
                   </Link>
@@ -122,7 +117,7 @@ export default function VoucherCard({ voucher, viewMode, onDelete, canEdit = tru
                   <Button
                     size="icon"
                     variant="outline"
-                    className="hover:bg-red-50 text-red-600"
+                    className="hover:bg-red-50 text-red-600 border-2"
                     onClick={onDelete}
                   >
                     <Trash2 className="w-4 h-4" />
@@ -139,11 +134,13 @@ export default function VoucherCard({ voucher, viewMode, onDelete, canEdit = tru
               <DialogTitle>{voucher.name}</DialogTitle>
             </DialogHeader>
             <div className="relative w-full h-full overflow-auto p-4 pt-0">
-              <img
-                src={voucher.brand_logo_url || voucher.image_url}
-                alt={voucher.name}
-                className="w-full h-auto rounded-lg"
-              />
+              {voucher.image_url ? (
+                <img src={voucher.image_url} alt={voucher.name} className="w-full h-auto rounded-lg" />
+              ) : (
+                <div className={`w-full h-64 rounded-xl bg-gradient-to-br ${categoryInfo.gradient} flex items-center justify-center`}>
+                  <CategoryIcon className="w-32 h-32 text-white" />
+                </div>
+              )}
             </div>
           </DialogContent>
         </Dialog>
@@ -153,41 +150,48 @@ export default function VoucherCard({ voucher, viewMode, onDelete, canEdit = tru
 
   return (
     <>
-      <Card className="border-none shadow-md hover:shadow-xl transition-all overflow-hidden group">
-        {(voucher.brand_logo_url || voucher.image_url) && (
-          <div 
-            className="relative h-48 overflow-hidden bg-gradient-to-br from-sky-100 to-teal-100 cursor-pointer"
-            onClick={() => setShowImageDialog(true)}
-          >
+      <Card className="border-none shadow-lg hover:shadow-2xl transition-all duration-300 overflow-hidden group bg-white">
+        <div className="relative h-48 overflow-hidden">
+          {voucher.image_url ? (
             <img
-              src={voucher.brand_logo_url || voucher.image_url}
+              src={voucher.image_url}
               alt={voucher.name}
-              className={`w-full h-full ${voucher.brand_logo_url ? 'object-contain p-8 bg-white' : 'object-cover'} group-hover:scale-110 transition-transform duration-300`}
+              className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500 cursor-pointer"
+              onClick={() => setShowImageDialog(true)}
             />
-            {isExpiringSoon && (
-              <Badge variant="destructive" className="absolute top-3 left-3">
-                פוקע בקרוב!
-              </Badge>
-            )}
-          </div>
-        )}
+          ) : (
+            <div 
+              className={`w-full h-full bg-gradient-to-br ${categoryInfo.gradient} flex items-center justify-center cursor-pointer group-hover:scale-105 transition-transform duration-300`}
+              onClick={() => setShowImageDialog(true)}
+            >
+              <CategoryIcon className="w-20 h-20 text-white opacity-90" />
+            </div>
+          )}
+          {isExpiringSoon && (
+            <Badge className="absolute top-3 left-3 bg-red-100 text-red-700 border-red-300">
+              פוקע בקרוב!
+            </Badge>
+          )}
+        </div>
+        
         <CardContent className="p-5">
           <div className="flex items-start justify-between mb-3">
             <div className="flex-1 min-w-0">
               <h3 className="font-bold text-lg text-gray-800 truncate">{voucher.name}</h3>
               <div className="flex flex-wrap gap-2 mt-2">
-                <Badge className={`${categoryColors[voucher.category]} border text-xs`}>
-                  {categoryNames[voucher.category]}
+                <Badge className={`${categoryInfo.bgColor} ${categoryInfo.color} border-2`}>
+                  <CategoryIcon className="w-3 h-3 ml-1" />
+                  {categoryInfo.name}
                 </Badge>
                 {voucher.tag && (
-                  <Badge variant="outline" className="gap-1 text-xs">
+                  <Badge variant="outline" className="gap-1">
                     <Tag className="w-3 h-3" />
                     {voucher.tag}
                   </Badge>
                 )}
               </div>
             </div>
-            <Badge className={`${statusColors[voucher.status]} border text-xs`}>
+            <Badge className={`${statusColors[voucher.status]} border-2 text-xs`}>
               {statusNames[voucher.status]}
             </Badge>
           </div>
@@ -195,20 +199,20 @@ export default function VoucherCard({ voucher, viewMode, onDelete, canEdit = tru
           <div className="space-y-2 mb-4">
             <div className="flex items-center justify-between">
               <span className="text-sm text-gray-600">שווי:</span>
-              <span className="text-2xl font-bold text-sky-600">
+              <span className="text-2xl font-bold bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent">
                 {displayValue}
               </span>
             </div>
             
             {voucher.is_partial && voucher.used_amount > 0 && voucher.value_numeric && (
-              <div className="bg-yellow-50 rounded-lg p-2 border border-yellow-200">
+              <div className="bg-amber-50 rounded-lg p-2 border border-amber-200">
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-gray-600">נוצל:</span>
-                  <span className="font-medium text-yellow-700">₪{(voucher.used_amount || 0).toLocaleString()}</span>
+                  <span className="font-medium text-amber-700">₪{(voucher.used_amount || 0).toLocaleString()}</span>
                 </div>
-                <div className="w-full bg-yellow-200 rounded-full h-1.5 mt-1">
+                <div className="w-full bg-amber-200 rounded-full h-1.5 mt-1">
                   <div
-                    className="bg-yellow-500 h-1.5 rounded-full transition-all"
+                    className="bg-gradient-to-r from-amber-500 to-orange-500 h-1.5 rounded-full transition-all"
                     style={{ width: `${(voucher.used_amount / voucher.value_numeric) * 100}%` }}
                   />
                 </div>
@@ -229,15 +233,15 @@ export default function VoucherCard({ voucher, viewMode, onDelete, canEdit = tru
           <div className="flex gap-2">
             {voucher.link && (
               <a href={voucher.link} target="_blank" rel="noopener noreferrer" className="flex-1">
-                <Button variant="outline" className="w-full hover:bg-purple-50" size="sm">
+                <Button variant="outline" className="w-full hover:bg-purple-50 border-2" size="sm">
                   <ExternalLink className="w-4 h-4 ml-2" />
-                  פתח קישור
+                  קישור
                 </Button>
               </a>
             )}
             {canEdit && (
               <Link to={createPageUrl(`VoucherDetails?id=${voucher.id}`)} className="flex-1">
-                <Button variant="outline" className="w-full hover:bg-sky-50" size="sm">
+                <Button variant="outline" className="w-full hover:bg-violet-50 border-2" size="sm">
                   <Eye className="w-4 h-4 ml-2" />
                   צפה
                 </Button>
@@ -247,7 +251,7 @@ export default function VoucherCard({ voucher, viewMode, onDelete, canEdit = tru
               <Button
                 variant="outline"
                 size="sm"
-                className="hover:bg-red-50 text-red-600"
+                className="hover:bg-red-50 text-red-600 border-2"
                 onClick={onDelete}
               >
                 <Trash2 className="w-4 h-4" />
@@ -263,11 +267,13 @@ export default function VoucherCard({ voucher, viewMode, onDelete, canEdit = tru
             <DialogTitle>{voucher.name}</DialogTitle>
           </DialogHeader>
           <div className="relative w-full h-full overflow-auto p-4 pt-0">
-            <img
-              src={voucher.brand_logo_url || voucher.image_url}
-              alt={voucher.name}
-              className="w-full h-auto rounded-lg"
-            />
+            {voucher.image_url ? (
+              <img src={voucher.image_url} alt={voucher.name} className="w-full h-auto rounded-lg" />
+            ) : (
+              <div className={`w-full h-96 rounded-xl bg-gradient-to-br ${categoryInfo.gradient} flex items-center justify-center`}>
+                <CategoryIcon className="w-32 h-32 text-white" />
+              </div>
+            )}
           </div>
         </DialogContent>
       </Dialog>
