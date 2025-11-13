@@ -45,7 +45,7 @@ export default function ManualForm({ onSubmit, isLoading, initialData, user }) {
   useEffect(() => {
     const detectBrand = async () => {
       if (!formData.name || formData.name.length < 3) return;
-      if (formData.brand_logo_url) return; // Already has a logo
+      if (formData.brand_logo_url) return;
       
       setDetectingBrand(true);
       try {
@@ -90,7 +90,6 @@ export default function ManualForm({ onSubmit, isLoading, initialData, user }) {
       setDetectingBrand(false);
     };
 
-    // Debounce the brand detection
     const timer = setTimeout(() => {
       detectBrand();
     }, 1000);
@@ -128,9 +127,21 @@ export default function ManualForm({ onSubmit, isLoading, initialData, user }) {
       }
     }
     
+    // Only use explicit value_numeric if provided, otherwise use parsed
+    const finalValueNumeric = formData.value_numeric ? parseFloat(formData.value_numeric) : valueNumeric;
+    
+    // Calculate remaining amount only if we have a numeric value
+    let remaining = null;
+    if (finalValueNumeric !== null) {
+      remaining = formData.is_partial 
+        ? finalValueNumeric - (formData.used_amount ? parseFloat(formData.used_amount) : 0)
+        : finalValueNumeric;
+    }
+    
     onSubmit({
       ...formData,
-      value_numeric: formData.value_numeric ? parseFloat(formData.value_numeric) : valueNumeric,
+      value_numeric: finalValueNumeric,
+      remaining_amount: remaining,
       cost: formData.cost ? parseFloat(formData.cost) : undefined,
       used_amount: formData.is_partial && formData.used_amount ? parseFloat(formData.used_amount) : 0,
     });
@@ -332,11 +343,14 @@ export default function ManualForm({ onSubmit, isLoading, initialData, user }) {
               className="border-sky-200 bg-white text-right"
               dir="rtl"
             />
-            {formData.value_numeric && formData.used_amount && parseFloat(formData.used_amount) > 0 && (
-              <p className="text-sm text-gray-600">
-                יתרה: ₪{(parseFloat(formData.value_numeric) - parseFloat(formData.used_amount)).toFixed(2)}
-              </p>
-            )}
+            {(() => {
+              const valueNumeric = formData.value_numeric || (formData.value ? parseFloat(formData.value.match(/\d+(\.\d+)?/)?.[0]) : null);
+              return valueNumeric && formData.used_amount && parseFloat(formData.used_amount) > 0 && (
+                <p className="text-sm text-gray-600">
+                  יתרה: ₪{(valueNumeric - parseFloat(formData.used_amount)).toFixed(2)}
+                </p>
+              );
+            })()}
           </div>
         )}
       </div>

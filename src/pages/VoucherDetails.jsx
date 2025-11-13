@@ -76,15 +76,23 @@ export default function VoucherDetails() {
   });
 
   const handleUpdate = async (data) => {
-    const remaining = data.is_partial && data.value_numeric
-      ? (data.value_numeric || 0) - (data.used_amount || 0)
-      : (data.value_numeric || 0);
+    // Only calculate remaining if we have a numeric value
+    let updateData = { ...data };
     
-    await updateVoucherMutation.mutateAsync({
-      ...data,
-      remaining_amount: remaining,
-      status: remaining === 0 ? 'fully_used' : (data.used_amount > 0 ? 'partially_used' : 'unused'),
-    });
+    if (data.value_numeric !== null && data.value_numeric !== undefined) {
+      const remaining = data.is_partial 
+        ? (data.value_numeric || 0) - (data.used_amount || 0)
+        : (data.value_numeric || 0);
+      
+      updateData.remaining_amount = remaining;
+      updateData.status = remaining === 0 ? 'fully_used' : (data.used_amount > 0 ? 'partially_used' : 'unused');
+    } else {
+      // For text-only values, don't set remaining_amount
+      updateData.remaining_amount = null;
+      updateData.status = 'unused';
+    }
+    
+    await updateVoucherMutation.mutateAsync(updateData);
   };
 
   if (isLoading) {
@@ -163,7 +171,7 @@ export default function VoucherDetails() {
 
   // Safe value display
   const displayValue = voucher.value || (voucher.value_numeric ? `₪${voucher.value_numeric.toLocaleString()}` : "לא צוין");
-  const displayRemaining = voucher.value_numeric ? (voucher.remaining_amount || voucher.value_numeric || 0) : null;
+  const displayRemaining = voucher.value_numeric ? (voucher.remaining_amount ?? voucher.value_numeric) : null;
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-6 space-y-6">

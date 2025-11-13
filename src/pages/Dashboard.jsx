@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -38,14 +37,12 @@ export default function Dashboard() {
     initialData: null,
   });
 
-  // Check terms acceptance
   useEffect(() => {
     if (user && !user.terms_accepted) {
       setShowTerms(true);
     }
   }, [user]);
 
-  // Check PIN requirement
   useEffect(() => {
     if (user && user.terms_accepted && user.require_pin && !pinVerified) {
       setShowPin(true);
@@ -87,20 +84,17 @@ export default function Dashboard() {
     }
   };
 
-  // Initialize family for new users
   useEffect(() => {
     const initializeFamily = async () => {
       if (!user || user.family_id) return;
 
       try {
-        // Check if user has pending invitations
         const invitations = await base44.entities.FamilyInvitation.filter({
           invited_email: user.email,
           status: 'pending'
         });
 
         if (invitations.length > 0) {
-          // Accept the first pending invitation
           const invitation = invitations[0];
           await base44.entities.FamilyInvitation.update(invitation.id, { status: 'accepted' });
           await base44.auth.updateMe({
@@ -112,7 +106,6 @@ export default function Dashboard() {
           return;
         }
 
-        // No invitation - create new family
         const familyName = `המשפחה של ${user.custom_name || user.full_name || 'משתמש'}`;
         const family = await base44.entities.FamilyGroup.create({
           family_name: familyName,
@@ -175,7 +168,7 @@ export default function Dashboard() {
     const matchesCategory = filters.category === "all" || voucher.category === filters.category;
     const matchesStatus = filters.status === "all" || voucher.status === filters.status;
     
-    const voucherValue = voucher.remaining_amount || voucher.value;
+    const voucherValue = voucher.value_numeric || 0;
     const matchesMinValue = !filters.minValue || voucherValue >= filters.minValue;
     const matchesMaxValue = !filters.maxValue || voucherValue <= filters.maxValue;
     
@@ -214,7 +207,6 @@ export default function Dashboard() {
     );
   }
 
-  // Check permissions
   const canAddVoucher = ['owner', 'admin', 'editor'].includes(user?.role);
   const canDeleteVoucher = ['owner', 'admin'].includes(user?.role);
 
