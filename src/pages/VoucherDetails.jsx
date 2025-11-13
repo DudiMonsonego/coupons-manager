@@ -1,4 +1,3 @@
-
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -7,7 +6,7 @@ import { createPageUrl } from "@/utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ArrowRight, Edit, Archive } from "lucide-react";
+import { ArrowRight, Edit, Archive, Shield } from "lucide-react";
 import ManualForm from "../components/voucher/ManualForm";
 import { format } from "date-fns";
 import { he } from "date-fns/locale";
@@ -37,18 +36,21 @@ export default function VoucherDetails() {
   const voucherId = urlParams.get('id');
   const [isEditing, setIsEditing] = useState(false);
 
-  const { data: voucher, isLoading } = useQuery({
-    queryKey: ['voucher', voucherId],
-    queryFn: async () => {
-      const vouchers = await base44.entities.Voucher.filter({ id: voucherId });
-      return vouchers[0];
-    },
-    enabled: !!voucherId,
-  });
-
   const { data: user } = useQuery({
     queryKey: ['user'],
     queryFn: () => base44.auth.me(),
+  });
+
+  const { data: voucher, isLoading } = useQuery({
+    queryKey: ['voucher', voucherId],
+    queryFn: async () => {
+      const vouchers = await base44.entities.Voucher.filter({ 
+        id: voucherId,
+        family_id: user?.family_id 
+      });
+      return vouchers[0];
+    },
+    enabled: !!voucherId && !!user?.family_id,
   });
 
   // Check permissions
@@ -95,10 +97,14 @@ export default function VoucherDetails() {
   if (!voucher) {
     return (
       <div className="max-w-4xl mx-auto px-4 py-6">
-        <Card>
+        <Card className="border-none shadow-2xl">
           <CardContent className="p-12 text-center">
-            <p className="text-gray-500">השובר לא נמצא</p>
-            <Button onClick={() => navigate(createPageUrl("Dashboard"))} className="mt-4">
+            <div className="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <Shield className="w-10 h-10 text-red-600" />
+            </div>
+            <h2 className="text-2xl font-bold text-gray-800 mb-2">שובר לא נמצא</h2>
+            <p className="text-gray-600 mb-6">השובר לא קיים או שאין לך הרשאה לצפות בו</p>
+            <Button onClick={() => navigate(createPageUrl("Dashboard"))}>
               חזור לדשבורד
             </Button>
           </CardContent>
@@ -113,6 +119,9 @@ export default function VoucherDetails() {
         <div className="max-w-4xl mx-auto px-4 py-6">
           <Card className="border-none shadow-2xl">
             <CardContent className="p-12 text-center">
+              <div className="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <Shield className="w-10 h-10 text-red-600" />
+              </div>
               <h2 className="text-2xl font-bold text-gray-800 mb-2">אין הרשאה</h2>
               <p className="text-gray-600 mb-6">אין לך הרשאה לערוך שוברים</p>
               <Button onClick={() => setIsEditing(false)}>חזור</Button>

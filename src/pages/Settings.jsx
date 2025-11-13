@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -7,11 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge"; // Added Badge import
-import { Save, Bell, Globe, LogOut, User as UserIcon, Lock, Shield } from "lucide-react"; // Added Lock, Shield imports
+import { Badge } from "@/components/ui/badge";
+import { Save, Bell, Globe, LogOut, User as UserIcon, Lock, Shield, Info } from "lucide-react";
 import { toast } from "sonner";
 
-import PinDialog from "../components/auth/PinDialog"; // Added PinDialog import
+import PinDialog from "../components/auth/PinDialog";
+import HowItWorks from "../components/onboarding/HowItWorks";
 
 export default function Settings() {
   const queryClient = useQueryClient();
@@ -27,6 +27,7 @@ export default function Settings() {
 
   const [showPinDialog, setShowPinDialog] = useState(false);
   const [pinMode, setPinMode] = useState("setup");
+  const [showHowItWorks, setShowHowItWorks] = useState(false);
 
   const { data: user, isLoading } = useQuery({
     queryKey: ['user'],
@@ -108,14 +109,29 @@ export default function Settings() {
     );
   }
 
-  const displayName = user?.custom_name || user?.full_name || "";
-
   return (
     <div className="max-w-3xl mx-auto px-4 py-6 space-y-6">
       <div>
         <h1 className="text-3xl font-bold text-gray-800 mb-2">הגדרות</h1>
         <p className="text-gray-600">נהל את ההעדפות והחשבון שלך</p>
       </div>
+
+      <Card className="border-none shadow-lg bg-gradient-to-br from-blue-50 to-indigo-50">
+        <CardContent className="p-6">
+          <Button
+            onClick={() => setShowHowItWorks(!showHowItWorks)}
+            variant="outline"
+            className="w-full mb-4 justify-start gap-3 h-auto py-4"
+          >
+            <Info className="w-6 h-6 text-blue-600" />
+            <div className="text-right flex-1">
+              <p className="font-bold text-lg">איך עובדת מערכת המשפחות?</p>
+              <p className="text-sm text-gray-600">לחץ כאן להסבר מפורט</p>
+            </div>
+          </Button>
+          {showHowItWorks && <HowItWorks />}
+        </CardContent>
+      </Card>
 
       <Card className="border-none shadow-lg">
         <CardHeader className="bg-gradient-to-r from-indigo-500 to-purple-500 text-white rounded-t-2xl">
@@ -328,18 +344,6 @@ export default function Settings() {
                 {user?.role === 'viewer' && 'צופה'}
               </Badge>
             </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card className="border-none shadow-lg">
-        <CardHeader className="bg-gray-800 text-white rounded-t-2xl">
-          <CardTitle>מידע נוסף</CardTitle>
-        </CardHeader>
-        <CardContent className="p-6 space-y-4">
-          <div>
-            <Label>תפקיד</Label>
-            <p className="text-lg font-medium mt-1">{user?.role === 'admin' ? 'מנהל' : 'משתמש'}</p>
           </div>
         </CardContent>
       </Card>
