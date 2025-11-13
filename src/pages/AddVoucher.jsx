@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
@@ -8,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MessageSquare, Image as ImageIcon, Edit3, Shield } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button"; // Import Button component
+import { Button } from "@/components/ui/button";
 
 import SmsUpload from "../components/voucher/SmsUpload";
 import ImageUpload from "../components/voucher/ImageUpload";
@@ -25,23 +24,19 @@ export default function AddVoucher() {
     initialData: null,
   });
 
-  // Check permissions
   const canAddVoucher = user && ['owner', 'admin', 'editor'].includes(user.role);
 
-  // Initialize family for new users
   useEffect(() => {
     const initializeFamily = async () => {
       if (!user || user.family_id) return;
 
       try {
-        // Check if user has pending invitations
         const invitations = await base44.entities.FamilyInvitation.filter({
           invited_email: user.email,
           status: 'pending'
         });
 
         if (invitations.length > 0) {
-          // Accept the first pending invitation
           const invitation = invitations[0];
           await base44.entities.FamilyInvitation.update(invitation.id, { status: 'accepted' });
           await base44.auth.updateMe({
@@ -53,7 +48,6 @@ export default function AddVoucher() {
           return;
         }
 
-        // No invitation - create new family
         const familyName = `המשפחה של ${user.custom_name || user.full_name || 'משתמש'}`;
         const family = await base44.entities.FamilyGroup.create({
           family_name: familyName,
@@ -90,14 +84,22 @@ export default function AddVoucher() {
       return;
     }
 
-    const remaining = voucherData.is_partial 
-      ? (voucherData.value || 0) - (voucherData.used_amount || 0)
-      : (voucherData.value || 0);
+    // Calculate remaining_amount only if we have a numeric value
+    let remaining = null;
+    let status = 'unused';
+    
+    if (voucherData.value_numeric !== null && voucherData.value_numeric !== undefined) {
+      remaining = voucherData.is_partial 
+        ? (voucherData.value_numeric || 0) - (voucherData.used_amount || 0)
+        : (voucherData.value_numeric || 0);
+      
+      status = remaining === 0 ? 'fully_used' : (voucherData.used_amount > 0 ? 'partially_used' : 'unused');
+    }
     
     const dataToSave = {
       ...voucherData,
       remaining_amount: remaining,
-      status: remaining === 0 ? 'fully_used' : (voucherData.used_amount > 0 ? 'partially_used' : 'unused'),
+      status: status,
       family_id: user.family_id,
       created_by: user.email,
     };
