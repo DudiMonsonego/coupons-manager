@@ -1,5 +1,4 @@
-
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
@@ -14,14 +13,13 @@ import ManualForm from "../components/voucher/ManualForm";
 export default function AddVoucher() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const [isInitializing, setIsInitializing] = useState(false);
 
   const { data: user } = useQuery({
     queryKey: ['user'],
     queryFn: () => base44.auth.me(),
     initialData: null,
   });
-
-  const canAddVoucher = user && ['owner', 'admin', 'editor'].includes(user.role);
 
   useEffect(() => {
     const initializeFamily = async () => {
@@ -30,6 +28,8 @@ export default function AddVoucher() {
       // Wait for terms acceptance before initializing family
       if (!user.terms_accepted) return;
 
+      setIsInitializing(true);
+      
       try {
         const invitations = await base44.entities.FamilyInvitation.filter({
           invited_email: user.email,
@@ -41,10 +41,11 @@ export default function AddVoucher() {
           await base44.entities.FamilyInvitation.update(invitation.id, { status: 'accepted' });
           await base44.auth.updateMe({
             family_id: invitation.family_id,
-            role: 'member',
+            role: 'editor',
           });
           queryClient.invalidateQueries({ queryKey: ['user'] });
           toast.success("הצטרפת למשפחה בהצלחה!");
+          setIsInitializing(false);
           return;
         }
 
@@ -57,13 +58,16 @@ export default function AddVoucher() {
 
         await base44.auth.updateMe({
           family_id: family.id,
-          role: 'admin',
+          role: 'owner',
         });
 
         queryClient.invalidateQueries({ queryKey: ['user'] });
         toast.success("משפחה חדשה נוצרה עבורך!");
+        setIsInitializing(false);
       } catch (error) {
         console.error("Error initializing family:", error);
+        toast.error("שגיאה ביצירת המשפחה");
+        setIsInitializing(false);
       }
     };
 
@@ -114,17 +118,35 @@ export default function AddVoucher() {
     );
   }
 
+  // Wait for family initialization to complete
+  if (isInitializing || (!user.family_id && user.terms_accepted)) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center">
+          <div className="w-16 h-16 border-4 border-violet-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <p className="text-gray-600">מקים את המשפחה שלך...</p>
+        </div>
+      </div>
+    );
+  }
+
+  const canAddVoucher = user && ['owner', 'admin', 'editor'].includes(user.role);
+
   if (!canAddVoucher) {
     return (
-      <div className="max-w-4xl mx-auto px-4 py-6">
+      <div className="max-w-4xl mx-auto px-4 py-6" dir="rtl">
         <Card className="border-none shadow-2xl bg-white">
           <CardContent className="p-12 text-center">
             <div className="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
               <Shield className="w-10 h-10 text-red-600" />
             </div>
             <h2 className="text-2xl font-bold text-gray-800 mb-2">אין הרשאה</h2>
-            <p className="text-gray-600 mb-6">
-              אין לך הרשאה להוסיף שוברים. רק בעלים, מנהלים ועורכים יכולים להוסיף שוברים.
+            <p className="text-gray-600 mb-2">
+              אין לך הרשאה להוסיף שוברים.
+            </p>
+            <p className="text-sm text-gray-500 mb-6">
+              רק בעלי תפקידים: בעלים, מנהלים ועורכים יכולים להוסיף שוברים.<br/>
+              התפקיד שלך: <strong>{user.role || 'לא מוגדר'}</strong>
             </p>
             <Button onClick={() => navigate(createPageUrl("Dashboard"))}>
               חזור לדשבורד

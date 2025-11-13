@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -126,6 +125,7 @@ export default function Dashboard() {
         toast.success("משפחה חדשה נוצרה עבורך!");
       } catch (error) {
         console.error("Error initializing family:", error);
+        toast.error("שגיאה ביצירת המשפחה");
       }
     };
 
