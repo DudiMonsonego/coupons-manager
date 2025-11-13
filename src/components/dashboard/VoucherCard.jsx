@@ -1,4 +1,3 @@
-
 import React, { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -56,6 +55,9 @@ export default function VoucherCard({ voucher, viewMode, onDelete, canEdit = tru
   const daysUntilExpiry = differenceInDays(new Date(voucher.expiry_date), new Date());
   const isExpiringSoon = daysUntilExpiry >= 0 && daysUntilExpiry <= 7;
 
+  // Safe value display
+  const displayValue = (voucher.remaining_amount || voucher.value || 0);
+
   if (viewMode === "list") {
     return (
       <>
@@ -92,7 +94,7 @@ export default function VoucherCard({ voucher, viewMode, onDelete, canEdit = tru
               </div>
               <div className="text-left">
                 <p className="text-2xl font-bold text-sky-600">
-                  ₪{(voucher.remaining_amount || voucher.value).toLocaleString()}
+                  ₪{displayValue.toLocaleString()}
                 </p>
                 <p className="text-sm text-gray-500 flex items-center gap-1 mt-1">
                   <Calendar className="w-4 h-4" />
@@ -185,15 +187,15 @@ export default function VoucherCard({ voucher, viewMode, onDelete, canEdit = tru
             <div className="flex items-center justify-between">
               <span className="text-sm text-gray-600">שווי:</span>
               <span className="text-2xl font-bold text-sky-600">
-                ₪{(voucher.remaining_amount || voucher.value).toLocaleString()}
+                ₪{displayValue.toLocaleString()}
               </span>
             </div>
             
-            {voucher.is_partial && voucher.used_amount > 0 && (
+            {voucher.is_partial && voucher.used_amount > 0 && voucher.value && (
               <div className="bg-yellow-50 rounded-lg p-2 border border-yellow-200">
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-gray-600">נוצל:</span>
-                  <span className="font-medium text-yellow-700">₪{voucher.used_amount}</span>
+                  <span className="font-medium text-yellow-700">₪{(voucher.used_amount || 0).toLocaleString()}</span>
                 </div>
                 <div className="w-full bg-yellow-200 rounded-full h-1.5 mt-1">
                   <div

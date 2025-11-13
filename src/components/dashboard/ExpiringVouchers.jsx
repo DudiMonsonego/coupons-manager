@@ -44,6 +44,8 @@ export default function ExpiringVouchers({ vouchers }) {
         <div className="space-y-3">
           {expiringVouchers.map((voucher) => {
             const daysLeft = differenceInDays(new Date(voucher.expiry_date), today);
+            const displayValue = (voucher.remaining_amount || voucher.value || 0);
+            
             return (
               <Link
                 key={voucher.id}
@@ -64,7 +66,7 @@ export default function ExpiringVouchers({ vouchers }) {
                     </div>
                     <div className="text-left">
                       <p className="text-lg font-bold text-sky-600">
-                        ₪{(voucher.remaining_amount || voucher.value).toLocaleString()}
+                        ₪{displayValue.toLocaleString()}
                       </p>
                       <Badge variant="outline" className="text-xs">
                         {categoryNames[voucher.category]}

@@ -76,8 +76,8 @@ export default function VoucherDetails() {
 
   const handleUpdate = async (data) => {
     const remaining = data.is_partial 
-      ? data.value - (data.used_amount || 0)
-      : data.value;
+      ? (data.value || 0) - (data.used_amount || 0)
+      : (data.value || 0);
     
     await updateVoucherMutation.mutateAsync({
       ...data,
@@ -160,6 +160,10 @@ export default function VoucherDetails() {
     );
   }
 
+  // Safe value display
+  const displayValue = (voucher.value || 0);
+  const displayRemaining = (voucher.remaining_amount || voucher.value || 0);
+
   return (
     <div className="max-w-4xl mx-auto px-4 py-6 space-y-6">
       <div className="flex items-center justify-between">
@@ -230,22 +234,22 @@ export default function VoucherDetails() {
           <div className="grid md:grid-cols-2 gap-6">
             <div className="bg-gradient-to-br from-sky-50 to-teal-50 rounded-2xl p-6 border border-sky-200 text-right">
               <p className="text-sm text-gray-600 mb-2">שווי מקורי</p>
-              <p className="text-4xl font-bold text-sky-600">₪{voucher.value.toLocaleString()}</p>
+              <p className="text-4xl font-bold text-sky-600">₪{displayValue.toLocaleString()}</p>
             </div>
 
             <div className="bg-gradient-to-br from-emerald-50 to-teal-50 rounded-2xl p-6 border border-emerald-200 text-right">
               <p className="text-sm text-gray-600 mb-2">יתרה נותרת</p>
               <p className="text-4xl font-bold text-emerald-600">
-                ₪{(voucher.remaining_amount || voucher.value).toLocaleString()}
+                ₪{displayRemaining.toLocaleString()}
               </p>
             </div>
           </div>
 
-          {voucher.is_partial && voucher.used_amount > 0 && (
+          {voucher.is_partial && voucher.used_amount > 0 && voucher.value && (
             <div className="bg-yellow-50 rounded-2xl p-6 border border-yellow-200 text-right">
               <div className="flex items-center justify-between mb-3">
                 <span className="font-medium text-gray-700">כבר נוצל</span>
-                <span className="text-2xl font-bold text-yellow-700">₪{voucher.used_amount}</span>
+                <span className="text-2xl font-bold text-yellow-700">₪{(voucher.used_amount || 0).toLocaleString()}</span>
               </div>
               <div className="w-full bg-yellow-200 rounded-full h-3">
                 <div
@@ -271,7 +275,7 @@ export default function VoucherDetails() {
               {voucher.cost && (
                 <div>
                   <p className="text-sm text-gray-500">עלות רכישה</p>
-                  <p className="text-lg font-medium">₪{voucher.cost}</p>
+                  <p className="text-lg font-medium">₪{(voucher.cost || 0).toLocaleString()}</p>
                 </div>
               )}
 
