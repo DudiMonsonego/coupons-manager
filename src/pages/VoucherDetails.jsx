@@ -1,3 +1,4 @@
+
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -6,10 +7,11 @@ import { createPageUrl } from "@/utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ArrowRight, Edit, Archive, Shield, ExternalLink } from "lucide-react";
+import { ArrowRight, Edit, Archive, Shield, ExternalLink, MessageSquare, Eye } from "lucide-react";
 import ManualForm from "../components/voucher/ManualForm";
 import { format } from "date-fns";
 import { he } from "date-fns/locale";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"; // Added imports
 
 const categoryNames = {
   food_drink: "מזון ומשקאות",
@@ -36,6 +38,7 @@ export default function VoucherDetails() {
   const urlParams = new URLSearchParams(window.location.search);
   const voucherId = urlParams.get('id');
   const [isEditing, setIsEditing] = useState(false);
+  const [showSmsImage, setShowSmsImage] = useState(false); // New state
 
   const { data: user } = useQuery({
     queryKey: ['user'],
@@ -282,6 +285,33 @@ export default function VoucherDetails() {
             </div>
           )}
 
+          {/* SMS Image Section */}
+          {voucher.sms_image_url && (
+            <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-2xl p-6 border-2 border-blue-200">
+              <div className="flex items-center gap-2 mb-3 text-right">
+                <MessageSquare className="w-5 h-5 text-blue-600" />
+                <h4 className="font-semibold text-gray-700">הודעת SMS</h4>
+              </div>
+              <div className="relative">
+                <img 
+                  src={voucher.sms_image_url} 
+                  alt="הודעת SMS" 
+                  className="w-full h-48 object-contain rounded-xl border-2 border-blue-300 bg-white cursor-pointer hover:opacity-80 transition-opacity"
+                  onClick={() => setShowSmsImage(true)}
+                />
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowSmsImage(true)}
+                  className="mt-2 w-full border-2 border-blue-300 hover:bg-blue-50"
+                >
+                  <Eye className="w-4 h-4 ml-2" />
+                  הצג במסך מלא
+                </Button>
+              </div>
+            </div>
+          )}
+
           <div className="grid md:grid-cols-2 gap-6 text-right">
             <div className="space-y-3">
               <div>
@@ -331,6 +361,18 @@ export default function VoucherDetails() {
           </div>
         </CardContent>
       </Card>
+
+      {/* SMS Image Dialog */}
+      <Dialog open={showSmsImage} onOpenChange={setShowSmsImage}>
+        <DialogContent className="max-w-4xl max-h-[90vh] p-0">
+          <DialogHeader className="p-4 pb-0">
+            <DialogTitle>הודעת SMS - {voucher.name}</DialogTitle>
+          </DialogHeader>
+          <div className="relative w-full h-full overflow-auto p-4 pt-0">
+            <img src={voucher.sms_image_url} alt="הודעת SMS" className="w-full h-auto rounded-lg" />
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

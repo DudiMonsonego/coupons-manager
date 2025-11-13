@@ -5,8 +5,14 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Save, UtensilsCrossed, Pill, PartyPopper, Fuel, Gift, Shirt, Palmtree, Banknote, Tag } from "lucide-react";
+import { Save, UtensilsCrossed, Pill, PartyPopper, Fuel, Gift, Shirt, Palmtree, Banknote, Tag, MessageSquare, Image as ImageIcon, Eye } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 const categoryConfig = {
   food_drink: { 
@@ -80,9 +86,12 @@ export default function ManualForm({ onSubmit, isLoading, initialData, user }) {
     link: "",
     notes: "",
     image_url: "",
+    sms_image_url: "",
     brand_logo_url: "",
   });
   const [uploading, setUploading] = useState(false);
+  const [uploadingSms, setUploadingSms] = useState(false);
+  const [showSmsImage, setShowSmsImage] = useState(false);
 
   const handleChange = (field, value) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -102,10 +111,23 @@ export default function ManualForm({ onSubmit, isLoading, initialData, user }) {
     setUploading(false);
   };
 
+  const handleSmsImageUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadingSms(true);
+    try {
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      setFormData(prev => ({ ...prev, sms_image_url: file_url }));
+    } catch (error) {
+      console.error("Error uploading SMS image:", error);
+    }
+    setUploadingSms(false);
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
     
-    // Parse numeric value if exists
     let valueNumeric = null;
     if (formData.value) {
       const numericMatch = formData.value.match(/\d+(\.\d+)?/);
@@ -168,7 +190,6 @@ export default function ManualForm({ onSubmit, isLoading, initialData, user }) {
             </SelectContent>
           </Select>
           
-          {/* Category Icon Preview */}
           <div className={`mt-3 p-4 rounded-xl bg-gradient-to-br ${categoryConfig[formData.category].gradient} flex items-center gap-3`}>
             <div className="w-12 h-12 bg-white/20 backdrop-blur rounded-xl flex items-center justify-center">
               <CategoryIcon className="w-6 h-6 text-white" />
@@ -258,8 +279,11 @@ export default function ManualForm({ onSubmit, isLoading, initialData, user }) {
           />
         </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="image" className="text-right block font-semibold">תמונת הקופון</Label>
+        <div className="space-y-2 md:col-span-2">
+          <Label htmlFor="image" className="text-right block font-semibold flex items-center gap-2">
+            <ImageIcon className="w-4 h-4" />
+            תמונת הקופון
+          </Label>
           <div className="flex items-center gap-2">
             <Input
               id="image"
@@ -272,7 +296,70 @@ export default function ManualForm({ onSubmit, isLoading, initialData, user }) {
             {uploading && <div className="w-5 h-5 border-2 border-violet-500 border-t-transparent rounded-full animate-spin" />}
           </div>
           {formData.image_url && (
-            <img src={formData.image_url} alt="תצוגה מקדימה" className="w-full h-32 object-cover rounded-xl mt-2 border-2 border-violet-200" />
+            <div className="relative">
+              <img src={formData.image_url} alt="תצוגה מקדימה" className="w-full h-32 object-cover rounded-xl mt-2 border-2 border-violet-200" />
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => handleChange("image_url", "")}
+                className="absolute top-4 left-2 bg-red-500 text-white hover:bg-red-600"
+              >
+                הסר
+              </Button>
+            </div>
+          )}
+        </div>
+
+        <div className="space-y-2 md:col-span-2 bg-gradient-to-br from-blue-50 to-indigo-50 p-4 rounded-xl border-2 border-blue-200">
+          <Label htmlFor="sms_image" className="text-right block font-semibold flex items-center gap-2">
+            <MessageSquare className="w-4 h-4" />
+            תמונת הודעת SMS (אופציונלי)
+          </Label>
+          <p className="text-xs text-gray-600 text-right mb-2">
+            העלה תמונה של ההודעה SMS שקיבלת - זה יעזור לך לזכור את מקור השובר
+          </p>
+          <div className="flex items-center gap-2">
+            <Input
+              id="sms_image"
+              type="file"
+              accept="image/*"
+              onChange={handleSmsImageUpload}
+              disabled={uploadingSms}
+              className="border-2 border-blue-300 bg-white"
+            />
+            {uploadingSms && <div className="w-5 h-5 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />}
+          </div>
+          {formData.sms_image_url && (
+            <div className="relative mt-2">
+              <img 
+                src={formData.sms_image_url} 
+                alt="תצוגה מקדימה SMS" 
+                className="w-full h-48 object-contain rounded-xl border-2 border-blue-300 bg-white cursor-pointer hover:opacity-80 transition-opacity"
+                onClick={() => setShowSmsImage(true)}
+              />
+              <div className="flex gap-2 mt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowSmsImage(true)}
+                  className="flex-1 border-2 border-blue-300 hover:bg-blue-50"
+                >
+                  <Eye className="w-4 h-4 ml-2" />
+                  הצג במסך מלא
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => handleChange("sms_image_url", "")}
+                  className="bg-red-500 text-white hover:bg-red-600"
+                >
+                  הסר
+                </Button>
+              </div>
+            </div>
           )}
         </div>
       </div>
@@ -345,6 +432,18 @@ export default function ManualForm({ onSubmit, isLoading, initialData, user }) {
           </>
         )}
       </Button>
+
+      {/* SMS Image Full Screen Dialog */}
+      <Dialog open={showSmsImage} onOpenChange={setShowSmsImage}>
+        <DialogContent className="max-w-4xl max-h-[90vh] p-0">
+          <DialogHeader className="p-4 pb-0">
+            <DialogTitle>הודעת SMS</DialogTitle>
+          </DialogHeader>
+          <div className="relative w-full h-full overflow-auto p-4 pt-0">
+            <img src={formData.sms_image_url} alt="הודעת SMS" className="w-full h-auto rounded-lg" />
+          </div>
+        </DialogContent>
+      </Dialog>
     </form>
   );
 }

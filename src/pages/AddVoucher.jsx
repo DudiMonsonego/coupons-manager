@@ -1,22 +1,18 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { MessageSquare, Image as ImageIcon, Edit3, Shield } from "lucide-react";
+import { Shield } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 
-import SmsUpload from "../components/voucher/SmsUpload";
-import ImageUpload from "../components/voucher/ImageUpload";
 import ManualForm from "../components/voucher/ManualForm";
 
 export default function AddVoucher() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState("manual");
 
   const { data: user } = useQuery({
     queryKey: ['user'],
@@ -84,7 +80,6 @@ export default function AddVoucher() {
       return;
     }
 
-    // Calculate remaining_amount only if we have a numeric value
     let remaining = null;
     let status = 'unused';
     
@@ -110,7 +105,7 @@ export default function AddVoucher() {
   if (!user) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <div className="w-16 h-16 border-4 border-sky-500 border-t-transparent rounded-full animate-spin" />
+        <div className="w-16 h-16 border-4 border-violet-500 border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
@@ -139,48 +134,12 @@ export default function AddVoucher() {
   return (
     <div className="max-w-4xl mx-auto px-4 py-6">
       <Card className="border-none shadow-2xl bg-white">
-        <CardHeader className="bg-gradient-to-r from-sky-500 to-teal-500 text-white rounded-t-2xl p-4 md:p-6">
-          <CardTitle className="text-xl md:text-2xl text-right">הוסף שובר חדש</CardTitle>
-          <p className="text-sky-50 text-xs md:text-sm mt-1 text-right">בחר את שיטת ההזנה המועדפת עליך</p>
+        <CardHeader className="bg-gradient-to-r from-violet-500 to-purple-600 text-white rounded-t-2xl p-4 md:p-6">
+          <CardTitle className="text-xl md:text-2xl text-right">הזנת שובר</CardTitle>
+          <p className="text-purple-50 text-xs md:text-sm mt-1 text-right">מלא את הפרטים להוספת שובר חדש</p>
         </CardHeader>
         <CardContent className="p-4 md:p-6">
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="grid w-full grid-cols-3 gap-1 md:gap-2 h-auto bg-gray-100 p-1 md:p-2">
-              <TabsTrigger 
-                value="manual" 
-                className="flex flex-col items-center justify-center gap-1 md:gap-2 h-auto py-2 md:py-3 px-1 md:px-2 text-xs md:text-sm"
-              >
-                <Edit3 className="w-4 h-4 flex-shrink-0" />
-                <span className="text-center leading-tight">הזנה<br className="md:hidden" /> ידנית</span>
-              </TabsTrigger>
-              <TabsTrigger 
-                value="image" 
-                className="flex flex-col items-center justify-center gap-1 md:gap-2 h-auto py-2 md:py-3 px-1 md:px-2 text-xs md:text-sm"
-              >
-                <ImageIcon className="w-4 h-4 flex-shrink-0" />
-                <span className="text-center leading-tight">העלאת<br className="md:hidden" /> תמונה</span>
-              </TabsTrigger>
-              <TabsTrigger 
-                value="sms" 
-                className="flex flex-col items-center justify-center gap-1 md:gap-2 h-auto py-2 md:py-3 px-1 md:px-2 text-xs md:text-sm"
-              >
-                <MessageSquare className="w-4 h-4 flex-shrink-0" />
-                <span className="text-center leading-tight whitespace-nowrap">זיהוי SMS</span>
-              </TabsTrigger>
-            </TabsList>
-
-            <TabsContent value="manual" className="mt-6">
-              <ManualForm onSubmit={handleSubmit} isLoading={createVoucherMutation.isPending} user={user} />
-            </TabsContent>
-
-            <TabsContent value="image" className="mt-6">
-              <ImageUpload onSubmit={handleSubmit} isLoading={createVoucherMutation.isPending} user={user} />
-            </TabsContent>
-
-            <TabsContent value="sms" className="mt-6">
-              <SmsUpload onSubmit={handleSubmit} isLoading={createVoucherMutation.isPending} user={user} />
-            </TabsContent>
-          </Tabs>
+          <ManualForm onSubmit={handleSubmit} isLoading={createVoucherMutation.isPending} user={user} />
         </CardContent>
       </Card>
     </div>
