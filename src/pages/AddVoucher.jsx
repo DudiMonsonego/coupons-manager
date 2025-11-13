@@ -1,3 +1,4 @@
+
 import React, { useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
@@ -25,6 +26,9 @@ export default function AddVoucher() {
   useEffect(() => {
     const initializeFamily = async () => {
       if (!user || user.family_id) return;
+      
+      // Wait for terms acceptance before initializing family
+      if (!user.terms_accepted) return;
 
       try {
         const invitations = await base44.entities.FamilyInvitation.filter({

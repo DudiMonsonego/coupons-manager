@@ -88,6 +88,9 @@ export default function Dashboard() {
   useEffect(() => {
     const initializeFamily = async () => {
       if (!user || user.family_id) return;
+      
+      // Wait for terms acceptance before initializing family
+      if (!user.terms_accepted) return;
 
       try {
         const invitations = await base44.entities.FamilyInvitation.filter({
