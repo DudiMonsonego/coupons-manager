@@ -8,13 +8,14 @@ import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 
 const categoryNames = {
-  food: "מזון",
+  food_drink: "מזון ומשקאות",
   pharmacy: "פארם",
   entertainment: "בילויים",
   fuel: "דלק",
   gifts: "מתנות",
   clothing: "ביגוד",
   attractions: "אטרקציות",
+  cash_voucher: "שובר כספי",
   other: "אחר"
 };
 
@@ -44,7 +45,7 @@ export default function ExpiringVouchers({ vouchers }) {
         <div className="space-y-3">
           {expiringVouchers.map((voucher) => {
             const daysLeft = differenceInDays(new Date(voucher.expiry_date), today);
-            const displayValue = (voucher.remaining_amount || voucher.value || 0);
+            const displayValue = voucher.value || (voucher.value_numeric ? `₪${voucher.value_numeric.toLocaleString()}` : "");
             
             return (
               <Link
@@ -66,7 +67,7 @@ export default function ExpiringVouchers({ vouchers }) {
                     </div>
                     <div className="text-left">
                       <p className="text-lg font-bold text-sky-600">
-                        ₪{displayValue.toLocaleString()}
+                        {displayValue}
                       </p>
                       <Badge variant="outline" className="text-xs">
                         {categoryNames[voucher.category]}

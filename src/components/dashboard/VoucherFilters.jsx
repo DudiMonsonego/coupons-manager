@@ -1,20 +1,19 @@
 import React, { useState } from "react";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Filter, Calendar, DollarSign } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Filter, X } from "lucide-react";
 
 const categoryNames = {
   all: "כל הקטגוריות",
-  food: "מזון",
+  food_drink: "מזון ומשקאות",
   pharmacy: "פארם",
   entertainment: "בילויים",
   fuel: "דלק",
   gifts: "מתנות",
   clothing: "ביגוד",
   attractions: "אטרקציות",
+  cash_voucher: "שובר כספי",
   other: "אחר"
 };
 
@@ -28,30 +27,18 @@ const statusNames = {
 
 export default function VoucherFilters({ filters, setFilters }) {
   const [showAdvanced, setShowAdvanced] = useState(false);
-  const [minValue, setMinValue] = useState("");
-  const [maxValue, setMaxValue] = useState("");
-  const [expiryDays, setExpiryDays] = useState("");
 
-  const applyAdvancedFilters = () => {
-    setFilters({
-      ...filters,
-      minValue: minValue ? parseFloat(minValue) : undefined,
-      maxValue: maxValue ? parseFloat(maxValue) : undefined,
-      expiryDays: expiryDays ? parseInt(expiryDays) : undefined,
-    });
-    setShowAdvanced(false);
+  const handleFilterChange = (key, value) => {
+    setFilters(prev => ({ ...prev, [key]: value }));
   };
 
   const clearAdvancedFilters = () => {
-    setMinValue("");
-    setMaxValue("");
-    setExpiryDays("");
-    setFilters({
-      ...filters,
+    setFilters(prev => ({
+      ...prev,
       minValue: undefined,
       maxValue: undefined,
-      expiryDays: undefined,
-    });
+      expiryDays: undefined
+    }));
   };
 
   const hasAdvancedFilters = filters.minValue || filters.maxValue || filters.expiryDays;
@@ -61,12 +48,9 @@ export default function VoucherFilters({ filters, setFilters }) {
       <div className="flex flex-wrap gap-4">
         <div className="flex items-center gap-2">
           <Filter className="w-4 h-4 text-gray-500" />
-          <Select
-            value={filters.category}
-            onValueChange={(value) => setFilters({ ...filters, category: value })}
-          >
-            <SelectTrigger className="w-40 border-sky-200">
-              <SelectValue />
+          <Select value={filters.category} onValueChange={(value) => handleFilterChange("category", value)}>
+            <SelectTrigger className="w-48">
+              <SelectValue placeholder="קטגוריה" />
             </SelectTrigger>
             <SelectContent>
               {Object.entries(categoryNames).map(([key, value]) => (
@@ -80,12 +64,9 @@ export default function VoucherFilters({ filters, setFilters }) {
 
         <div className="flex items-center gap-2">
           <Filter className="w-4 h-4 text-gray-500" />
-          <Select
-            value={filters.status}
-            onValueChange={(value) => setFilters({ ...filters, status: value })}
-          >
-            <SelectTrigger className="w-40 border-sky-200">
-              <SelectValue />
+          <Select value={filters.status} onValueChange={(value) => handleFilterChange("status", value)}>
+            <SelectTrigger className="w-40">
+              <SelectValue placeholder="סטטוס" />
             </SelectTrigger>
             <SelectContent>
               {Object.entries(statusNames).map(([key, value]) => (
@@ -97,129 +78,64 @@ export default function VoucherFilters({ filters, setFilters }) {
           </Select>
         </div>
 
-        <Popover open={showAdvanced} onOpenChange={setShowAdvanced}>
-          <PopoverTrigger asChild>
-            <Button variant="outline" className="gap-2">
-              <Filter className="w-4 h-4" />
-              סינון מתקדם
-              {hasAdvancedFilters && (
-                <span className="w-2 h-2 bg-sky-500 rounded-full" />
-              )}
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-80" align="start">
-            <div className="space-y-4">
-              <div>
-                <h4 className="font-semibold mb-3 text-right">סינון מתקדם</h4>
-              </div>
-
-              <div className="space-y-2">
-                <Label className="flex items-center gap-2">
-                  <DollarSign className="w-4 h-4" />
-                  טווח שווי
-                </Label>
-                <div className="grid grid-cols-2 gap-2">
-                  <Input
-                    type="number"
-                    placeholder="מינימום"
-                    value={minValue}
-                    onChange={(e) => setMinValue(e.target.value)}
-                    className="border-sky-200"
-                  />
-                  <Input
-                    type="number"
-                    placeholder="מקסימום"
-                    value={maxValue}
-                    onChange={(e) => setMaxValue(e.target.value)}
-                    className="border-sky-200"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label className="flex items-center gap-2">
-                  <Calendar className="w-4 h-4" />
-                  תוקף עד X ימים
-                </Label>
-                <Input
-                  type="number"
-                  placeholder="מספר ימים"
-                  value={expiryDays}
-                  onChange={(e) => setExpiryDays(e.target.value)}
-                  className="border-sky-200"
-                />
-                <p className="text-xs text-gray-500">
-                  הצג רק שוברים שפוקעים ב-X ימים הקרובים
-                </p>
-              </div>
-
-              <div className="flex gap-2 pt-2">
-                <Button
-                  onClick={applyAdvancedFilters}
-                  className="flex-1 bg-sky-500"
-                  size="sm"
-                >
-                  החל סינון
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={clearAdvancedFilters}
-                  size="sm"
-                >
-                  נקה
-                </Button>
-              </div>
-            </div>
-          </PopoverContent>
-        </Popover>
-
-        {hasAdvancedFilters && (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={clearAdvancedFilters}
-            className="text-sky-600"
-          >
-            נקה סינון מתקדם
-          </Button>
-        )}
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setShowAdvanced(!showAdvanced)}
+          className="mr-auto"
+        >
+          {showAdvanced ? "הסתר" : "סינון מתקדם"}
+        </Button>
       </div>
 
-      {hasAdvancedFilters && (
-        <div className="flex flex-wrap gap-2">
-          {filters.minValue && (
-            <div className="bg-sky-100 text-sky-800 px-3 py-1 rounded-full text-sm flex items-center gap-2">
-              מינימום: ₪{filters.minValue}
-              <button
-                onClick={() => setFilters({ ...filters, minValue: undefined })}
-                className="hover:bg-sky-200 rounded-full w-4 h-4 flex items-center justify-center"
+      {showAdvanced && (
+        <div className="bg-gray-50 rounded-lg p-4 border border-gray-200 space-y-4">
+          <div className="flex items-center justify-between">
+            <h4 className="font-medium text-gray-700">סינון מתקדם</h4>
+            {hasAdvancedFilters && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={clearAdvancedFilters}
+                className="text-red-600 hover:text-red-700"
               >
-                ×
-              </button>
+                <X className="w-4 h-4 ml-1" />
+                נקה
+              </Button>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="space-y-2">
+              <label className="text-sm text-gray-600">שווי מינימום (ש"ח)</label>
+              <Input
+                type="number"
+                placeholder="0"
+                value={filters.minValue || ""}
+                onChange={(e) => handleFilterChange("minValue", e.target.value ? Number(e.target.value) : undefined)}
+              />
             </div>
-          )}
-          {filters.maxValue && (
-            <div className="bg-sky-100 text-sky-800 px-3 py-1 rounded-full text-sm flex items-center gap-2">
-              מקסימום: ₪{filters.maxValue}
-              <button
-                onClick={() => setFilters({ ...filters, maxValue: undefined })}
-                className="hover:bg-sky-200 rounded-full w-4 h-4 flex items-center justify-center"
-              >
-                ×
-              </button>
+
+            <div className="space-y-2">
+              <label className="text-sm text-gray-600">שווי מקסימום (ש"ח)</label>
+              <Input
+                type="number"
+                placeholder="1000"
+                value={filters.maxValue || ""}
+                onChange={(e) => handleFilterChange("maxValue", e.target.value ? Number(e.target.value) : undefined)}
+              />
             </div>
-          )}
-          {filters.expiryDays && (
-            <div className="bg-orange-100 text-orange-800 px-3 py-1 rounded-full text-sm flex items-center gap-2">
-              פוקע עד {filters.expiryDays} ימים
-              <button
-                onClick={() => setFilters({ ...filters, expiryDays: undefined })}
-                className="hover:bg-orange-200 rounded-full w-4 h-4 flex items-center justify-center"
-              >
-                ×
-              </button>
+
+            <div className="space-y-2">
+              <label className="text-sm text-gray-600">פוקע תוך (ימים)</label>
+              <Input
+                type="number"
+                placeholder="30"
+                value={filters.expiryDays || ""}
+                onChange={(e) => handleFilterChange("expiryDays", e.target.value ? Number(e.target.value) : undefined)}
+              />
             </div>
-          )}
+          </div>
         </div>
       )}
     </div>

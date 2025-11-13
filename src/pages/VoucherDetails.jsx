@@ -6,19 +6,20 @@ import { createPageUrl } from "@/utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ArrowRight, Edit, Archive, Shield } from "lucide-react";
+import { ArrowRight, Edit, Archive, Shield, ExternalLink } from "lucide-react";
 import ManualForm from "../components/voucher/ManualForm";
 import { format } from "date-fns";
 import { he } from "date-fns/locale";
 
 const categoryNames = {
-  food: "מזון",
+  food_drink: "מזון ומשקאות",
   pharmacy: "פארם",
   entertainment: "בילויים",
   fuel: "דלק",
   gifts: "מתנות",
   clothing: "ביגוד",
   attractions: "אטרקציות",
+  cash_voucher: "שובר כספי",
   other: "אחר"
 };
 
@@ -75,9 +76,9 @@ export default function VoucherDetails() {
   });
 
   const handleUpdate = async (data) => {
-    const remaining = data.is_partial 
-      ? (data.value || 0) - (data.used_amount || 0)
-      : (data.value || 0);
+    const remaining = data.is_partial && data.value_numeric
+      ? (data.value_numeric || 0) - (data.used_amount || 0)
+      : (data.value_numeric || 0);
     
     await updateVoucherMutation.mutateAsync({
       ...data,
@@ -161,8 +162,8 @@ export default function VoucherDetails() {
   }
 
   // Safe value display
-  const displayValue = (voucher.value || 0);
-  const displayRemaining = (voucher.remaining_amount || voucher.value || 0);
+  const displayValue = voucher.value || (voucher.value_numeric ? `₪${voucher.value_numeric.toLocaleString()}` : "לא צוין");
+  const displayRemaining = voucher.value_numeric ? (voucher.remaining_amount || voucher.value_numeric || 0) : null;
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-6 space-y-6">
@@ -176,6 +177,14 @@ export default function VoucherDetails() {
           חזור
         </Button>
         <div className="flex gap-2">
+          {voucher.link && (
+            <a href={voucher.link} target="_blank" rel="noopener noreferrer">
+              <Button variant="outline" className="gap-2">
+                <ExternalLink className="w-4 h-4" />
+                פתח קישור
+              </Button>
+            </a>
+          )}
           {canDelete && (
             <Button
               variant="outline"
@@ -199,12 +208,12 @@ export default function VoucherDetails() {
       </div>
 
       <Card className="border-none shadow-2xl overflow-hidden">
-        {voucher.image_url && (
+        {(voucher.brand_logo_url || voucher.image_url) && (
           <div className="relative h-64 bg-gradient-to-br from-sky-100 to-teal-100">
             <img
-              src={voucher.image_url}
+              src={voucher.brand_logo_url || voucher.image_url}
               alt={voucher.name}
-              className="w-full h-full object-cover"
+              className={`w-full h-full ${voucher.brand_logo_url ? 'object-contain p-8 bg-white' : 'object-cover'}`}
             />
           </div>
         )}
@@ -233,19 +242,21 @@ export default function VoucherDetails() {
         <CardContent className="p-8 space-y-6">
           <div className="grid md:grid-cols-2 gap-6">
             <div className="bg-gradient-to-br from-sky-50 to-teal-50 rounded-2xl p-6 border border-sky-200 text-right">
-              <p className="text-sm text-gray-600 mb-2">שווי מקורי</p>
-              <p className="text-4xl font-bold text-sky-600">₪{displayValue.toLocaleString()}</p>
+              <p className="text-sm text-gray-600 mb-2">שווי הקופון</p>
+              <p className="text-4xl font-bold text-sky-600">{displayValue}</p>
             </div>
 
-            <div className="bg-gradient-to-br from-emerald-50 to-teal-50 rounded-2xl p-6 border border-emerald-200 text-right">
-              <p className="text-sm text-gray-600 mb-2">יתרה נותרת</p>
-              <p className="text-4xl font-bold text-emerald-600">
-                ₪{displayRemaining.toLocaleString()}
-              </p>
-            </div>
+            {displayRemaining !== null && (
+              <div className="bg-gradient-to-br from-emerald-50 to-teal-50 rounded-2xl p-6 border border-emerald-200 text-right">
+                <p className="text-sm text-gray-600 mb-2">יתרה נותרת</p>
+                <p className="text-4xl font-bold text-emerald-600">
+                  ₪{displayRemaining.toLocaleString()}
+                </p>
+              </div>
+            )}
           </div>
 
-          {voucher.is_partial && voucher.used_amount > 0 && voucher.value && (
+          {voucher.is_partial && voucher.used_amount > 0 && voucher.value_numeric && (
             <div className="bg-yellow-50 rounded-2xl p-6 border border-yellow-200 text-right">
               <div className="flex items-center justify-between mb-3">
                 <span className="font-medium text-gray-700">כבר נוצל</span>
@@ -254,11 +265,11 @@ export default function VoucherDetails() {
               <div className="w-full bg-yellow-200 rounded-full h-3">
                 <div
                   className="bg-gradient-to-r from-yellow-400 to-orange-500 h-3 rounded-full transition-all"
-                  style={{ width: `${(voucher.used_amount / voucher.value) * 100}%` }}
+                  style={{ width: `${(voucher.used_amount / voucher.value_numeric) * 100}%` }}
                 />
               </div>
               <p className="text-sm text-gray-600 mt-2">
-                נוצל {((voucher.used_amount / voucher.value) * 100).toFixed(0)}% מהשובר
+                נוצל {((voucher.used_amount / voucher.value_numeric) * 100).toFixed(0)}% מהשובר
               </p>
             </div>
           )}
@@ -283,6 +294,20 @@ export default function VoucherDetails() {
                 <div>
                   <p className="text-sm text-gray-500">קוד קופון</p>
                   <p className="text-lg font-mono font-medium">{voucher.code}</p>
+                </div>
+              )}
+
+              {voucher.link && (
+                <div>
+                  <p className="text-sm text-gray-500">קישור לקופון</p>
+                  <a 
+                    href={voucher.link} 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    className="text-lg text-sky-600 hover:underline flex items-center gap-2"
+                  >
+                    פתח באתר <ExternalLink className="w-4 h-4" />
+                  </a>
                 </div>
               )}
             </div>

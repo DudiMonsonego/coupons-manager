@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Eye, Edit, Trash2, Calendar, Tag, X } from "lucide-react";
+import { Eye, Edit, Trash2, Calendar, Tag, X, ExternalLink } from "lucide-react";
 import { format, differenceInDays } from "date-fns";
 import { he } from "date-fns/locale";
 import { Link } from "react-router-dom";
@@ -15,24 +15,26 @@ import {
 } from "@/components/ui/dialog";
 
 const categoryNames = {
-  food: "מזון",
+  food_drink: "מזון ומשקאות",
   pharmacy: "פארם",
   entertainment: "בילויים",
   fuel: "דלק",
   gifts: "מתנות",
   clothing: "ביגוד",
   attractions: "אטרקציות",
+  cash_voucher: "שובר כספי",
   other: "אחר"
 };
 
 const categoryColors = {
-  food: "bg-green-100 text-green-800 border-green-200",
+  food_drink: "bg-green-100 text-green-800 border-green-200",
   pharmacy: "bg-blue-100 text-blue-800 border-blue-200",
   entertainment: "bg-purple-100 text-purple-800 border-purple-200",
   fuel: "bg-orange-100 text-orange-800 border-orange-200",
   gifts: "bg-pink-100 text-pink-800 border-pink-200",
   clothing: "bg-indigo-100 text-indigo-800 border-indigo-200",
   attractions: "bg-yellow-100 text-yellow-800 border-yellow-200",
+  cash_voucher: "bg-emerald-100 text-emerald-800 border-emerald-200",
   other: "bg-gray-100 text-gray-800 border-gray-200"
 };
 
@@ -55,8 +57,8 @@ export default function VoucherCard({ voucher, viewMode, onDelete, canEdit = tru
   const daysUntilExpiry = differenceInDays(new Date(voucher.expiry_date), new Date());
   const isExpiringSoon = daysUntilExpiry >= 0 && daysUntilExpiry <= 7;
 
-  // Safe value display
-  const displayValue = (voucher.remaining_amount || voucher.value || 0);
+  // Safe value display - can be text or number
+  const displayValue = voucher.value || (voucher.value_numeric ? `₪${voucher.value_numeric.toLocaleString()}` : "");
 
   if (viewMode === "list") {
     return (
@@ -64,11 +66,11 @@ export default function VoucherCard({ voucher, viewMode, onDelete, canEdit = tru
         <Card className="border-none shadow-md hover:shadow-lg transition-all">
           <CardContent className="p-4">
             <div className="flex items-center gap-4">
-              {voucher.image_url && (
+              {(voucher.brand_logo_url || voucher.image_url) && (
                 <img
-                  src={voucher.image_url}
+                  src={voucher.brand_logo_url || voucher.image_url}
                   alt={voucher.name}
-                  className="w-20 h-20 rounded-lg object-cover cursor-pointer hover:opacity-80 transition-opacity"
+                  className="w-20 h-20 rounded-lg object-cover cursor-pointer hover:opacity-80 transition-opacity bg-white p-2"
                   onClick={() => setShowImageDialog(true)}
                 />
               )}
@@ -94,7 +96,7 @@ export default function VoucherCard({ voucher, viewMode, onDelete, canEdit = tru
               </div>
               <div className="text-left">
                 <p className="text-2xl font-bold text-sky-600">
-                  ₪{displayValue.toLocaleString()}
+                  {displayValue}
                 </p>
                 <p className="text-sm text-gray-500 flex items-center gap-1 mt-1">
                   <Calendar className="w-4 h-4" />
@@ -102,6 +104,13 @@ export default function VoucherCard({ voucher, viewMode, onDelete, canEdit = tru
                 </p>
               </div>
               <div className="flex gap-2">
+                {voucher.link && (
+                  <a href={voucher.link} target="_blank" rel="noopener noreferrer">
+                    <Button size="icon" variant="outline" className="hover:bg-purple-50">
+                      <ExternalLink className="w-4 h-4" />
+                    </Button>
+                  </a>
+                )}
                 {canEdit && (
                   <Link to={createPageUrl(`VoucherDetails?id=${voucher.id}`)}>
                     <Button size="icon" variant="outline" className="hover:bg-sky-50">
@@ -131,7 +140,7 @@ export default function VoucherCard({ voucher, viewMode, onDelete, canEdit = tru
             </DialogHeader>
             <div className="relative w-full h-full overflow-auto p-4 pt-0">
               <img
-                src={voucher.image_url}
+                src={voucher.brand_logo_url || voucher.image_url}
                 alt={voucher.name}
                 className="w-full h-auto rounded-lg"
               />
@@ -145,15 +154,15 @@ export default function VoucherCard({ voucher, viewMode, onDelete, canEdit = tru
   return (
     <>
       <Card className="border-none shadow-md hover:shadow-xl transition-all overflow-hidden group">
-        {voucher.image_url && (
+        {(voucher.brand_logo_url || voucher.image_url) && (
           <div 
             className="relative h-48 overflow-hidden bg-gradient-to-br from-sky-100 to-teal-100 cursor-pointer"
             onClick={() => setShowImageDialog(true)}
           >
             <img
-              src={voucher.image_url}
+              src={voucher.brand_logo_url || voucher.image_url}
               alt={voucher.name}
-              className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+              className={`w-full h-full ${voucher.brand_logo_url ? 'object-contain p-8 bg-white' : 'object-cover'} group-hover:scale-110 transition-transform duration-300`}
             />
             {isExpiringSoon && (
               <Badge variant="destructive" className="absolute top-3 left-3">
@@ -187,11 +196,11 @@ export default function VoucherCard({ voucher, viewMode, onDelete, canEdit = tru
             <div className="flex items-center justify-between">
               <span className="text-sm text-gray-600">שווי:</span>
               <span className="text-2xl font-bold text-sky-600">
-                ₪{displayValue.toLocaleString()}
+                {displayValue}
               </span>
             </div>
             
-            {voucher.is_partial && voucher.used_amount > 0 && voucher.value && (
+            {voucher.is_partial && voucher.used_amount > 0 && voucher.value_numeric && (
               <div className="bg-yellow-50 rounded-lg p-2 border border-yellow-200">
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-gray-600">נוצל:</span>
@@ -200,7 +209,7 @@ export default function VoucherCard({ voucher, viewMode, onDelete, canEdit = tru
                 <div className="w-full bg-yellow-200 rounded-full h-1.5 mt-1">
                   <div
                     className="bg-yellow-500 h-1.5 rounded-full transition-all"
-                    style={{ width: `${(voucher.used_amount / voucher.value) * 100}%` }}
+                    style={{ width: `${(voucher.used_amount / voucher.value_numeric) * 100}%` }}
                   />
                 </div>
               </div>
@@ -218,6 +227,14 @@ export default function VoucherCard({ voucher, viewMode, onDelete, canEdit = tru
           </div>
 
           <div className="flex gap-2">
+            {voucher.link && (
+              <a href={voucher.link} target="_blank" rel="noopener noreferrer" className="flex-1">
+                <Button variant="outline" className="w-full hover:bg-purple-50" size="sm">
+                  <ExternalLink className="w-4 h-4 ml-2" />
+                  פתח קישור
+                </Button>
+              </a>
+            )}
             {canEdit && (
               <Link to={createPageUrl(`VoucherDetails?id=${voucher.id}`)} className="flex-1">
                 <Button variant="outline" className="w-full hover:bg-sky-50" size="sm">
@@ -247,7 +264,7 @@ export default function VoucherCard({ voucher, viewMode, onDelete, canEdit = tru
           </DialogHeader>
           <div className="relative w-full h-full overflow-auto p-4 pt-0">
             <img
-              src={voucher.image_url}
+              src={voucher.brand_logo_url || voucher.image_url}
               alt={voucher.name}
               className="w-full h-auto rounded-lg"
             />
