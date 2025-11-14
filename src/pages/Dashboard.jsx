@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -31,7 +31,8 @@ export default function Dashboard() {
   const [showTerms, setShowTerms] = useState(false);
   const [showPin, setShowPin] = useState(false);
   const [pinVerified, setPinVerified] = useState(false);
-  const initializingRef = useRef(false);
+  const [isInitializing, setIsInitializing] = useState(false);
+  const hasInitializedRef = useRef(false);
   const debounceTimerRef = useRef(null);
 
   const { data: user, refetch: refetchUser } = useQuery({
@@ -107,54 +108,89 @@ export default function Dashboard() {
 
   useEffect(() => {
     const initializeFamily = async () => {
-      if (!user || user.family_id || initializingRef.current) return;
+      // Check if already initialized
+      if (hasInitializedRef.current) return;
+      
+      // Check if user exists and doesn't have family
+      if (!user) return;
+      if (user.family_id) {
+        hasInitializedRef.current = true;
+        return;
+      }
+      
+      // Wait for terms acceptance
       if (!user.terms_accepted) return;
+      
+      // Prevent multiple runs
+      if (isInitializing) return;
 
-      initializingRef.current = true;
+      console.log('Starting family initialization for:', user.email);
+      setIsInitializing(true);
+      hasInitializedRef.current = true;
 
       try {
+        // Check for pending invitations
         const invitations = await base44.entities.FamilyInvitation.filter({
           invited_email: user.email,
           status: 'pending'
         });
 
         if (invitations.length > 0) {
+          console.log('Found invitation, joining family');
           const invitation = invitations[0];
+          
+          // Update invitation status
           await base44.entities.FamilyInvitation.update(invitation.id, { status: 'accepted' });
+          
+          // Join family
           await base44.auth.updateMe({
             family_id: invitation.family_id,
             role: 'editor',
           });
-          await refetchUser();
+          
+          // Force refetch
+          const updatedUser = await refetchUser();
+          console.log('Joined family successfully:', updatedUser.data?.family_id);
+          
+          setIsInitializing(false);
           toast.success("הצטרפת למשפחה בהצלחה!");
-          initializingRef.current = false;
           return;
         }
 
+        // Create new family
+        console.log('No invitation found, creating new family');
         const familyName = `המשפחה של ${user.custom_name || user.full_name || 'משתמש'}`;
+        
         const family = await base44.entities.FamilyGroup.create({
           family_name: familyName,
           created_by: user.email,
           invite_code: Math.random().toString(36).substring(2, 10).toUpperCase(),
         });
+        
+        console.log('Family created:', family.id);
 
+        // Update user with family_id
         await base44.auth.updateMe({
           family_id: family.id,
           role: 'owner',
         });
-
-        await refetchUser();
+        
+        // Force refetch
+        const updatedUser = await refetchUser();
+        console.log('User updated with family_id:', updatedUser.data?.family_id);
+        
+        setIsInitializing(false);
         toast.success("משפחה חדשה נוצרה עבורך!");
-        initializingRef.current = false;
       } catch (error) {
         console.error("Error initializing family:", error);
-        toast.error(`שגיאה: ${error.message || 'לא ניתן ליצור משפחה'}`);
-        initializingRef.current = false;
+        setIsInitializing(false);
+        hasInitializedRef.current = false;
+        toast.error(`שגיאה ביצירת משפחה: ${error.message}`);
       }
     };
 
     initializeFamily();
-  }, [user, refetchUser]);
+  }, [user?.email, user?.family_id, user?.terms_accepted, isInitializing, refetchUser]);
 
   // Fetch vouchers using backend function with pagination
   const { data: voucherData, isLoading } = useQuery({
@@ -222,20 +258,28 @@ export default function Dashboard() {
 
   const activeVouchersCount = allVouchersData.vouchers.filter(v => v.status === 'unused').length;
 
-  if (!user?.family_id || (user?.require_pin && !pinVerified)) {
+  // Show loading while initializing or waiting for family
+  if (!user || isInitializing || (!user.family_id && user.terms_accepted)) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
           <div className="w-16 h-16 border-4 border-sky-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-gray-600">
-            {!user?.family_id ? "מקים את המשפחה שלך..." : "ממתין לאימות PIN..."}
-          </p>
+          <p className="text-gray-600">מקים את המשפחה שלך...</p>
+          <p className="text-sm text-gray-500 mt-2">זה אמור לקחת רק כמה שניות</p>
         </div>
         <TermsDialog
           open={showTerms}
           onAccept={() => acceptTermsMutation.mutate()}
           onDecline={handleTermsDecline}
         />
+      </div>
+    );
+  }
+
+  // Show PIN verification if needed
+  if (user.require_pin && !pinVerified) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
         <PinDialog
           open={showPin}
           mode="verify"
@@ -251,19 +295,6 @@ export default function Dashboard() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-6 space-y-6">
-      <TermsDialog
-        open={showTerms}
-        onAccept={() => acceptTermsMutation.mutate()}
-        onDecline={handleTermsDecline}
-      />
-
-      <PinDialog
-        open={showPin}
-        mode="verify"
-        onVerify={handlePinVerify}
-        onCancel={() => {}}
-      />
-
       <div className="relative overflow-hidden bg-gradient-to-br from-violet-500 via-purple-600 to-pink-600 rounded-3xl p-8 md:p-12 shadow-2xl">
         <div className="absolute top-0 left-0 w-full h-full opacity-20">
           <div className="absolute top-10 right-10 w-40 h-40 bg-white rounded-full blur-3xl animate-pulse" />
