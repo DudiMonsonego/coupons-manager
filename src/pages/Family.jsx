@@ -63,15 +63,18 @@ export default function Family() {
           // Accept the first pending invitation
           const invitation = invitations[0];
           await base44.entities.FamilyInvitation.update(invitation.id, { status: 'accepted' });
-          // When accepting an invitation, the user joins as a 'member'.
-          // Their role can then be changed by an 'owner' or 'admin'.
+          
+          // Assign role from invitation, default to 'member' if not specified
+          const roleToAssign = invitation.invited_role || 'member';
           await base44.auth.updateMe({
             family_id: invitation.family_id,
-            role: 'member', 
+            role: roleToAssign, 
           });
+          
           queryClient.invalidateQueries({ queryKey: ['user'] });
           queryClient.invalidateQueries({ queryKey: ['family'] });
-          toast.success("הצטרפת למשפחה בהצלחה!");
+          // Update toast message to reflect the assigned role
+          toast.success(`הצטרפת למשפחה בהצלחה כ${roleToAssign === 'admin' ? 'מנהל' : roleToAssign === 'editor' ? 'עורך' : 'חבר'}!`);
           return;
         }
 
@@ -107,9 +110,8 @@ export default function Family() {
         invited_email: email,
         family_id: user.family_id,
         invited_by: user.email,
+        invited_role: role, // Store the invited role
         status: 'pending'
-        // Note: The role is passed in the email for information,
-        // but not stored in the invitation entity itself as per the outline.
       });
 
       // Send email
