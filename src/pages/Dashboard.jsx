@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useRef } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -151,17 +152,23 @@ export default function Dashboard() {
           console.log('✉️ Processing invitation:', {
             id: invitation.id,
             family_id: invitation.family_id,
-            invited_by: invitation.invited_by
+            invited_by: invitation.invited_by,
+            invited_role: invitation.invited_role
           });
           
           await base44.entities.FamilyInvitation.update(invitation.id, { status: 'accepted' });
           console.log('✅ Invitation marked as accepted');
           
+          const roleToAssign = invitation.invited_role || 'member';
+          console.log('👤 Assigning role:', roleToAssign);
+          
           await base44.auth.updateMe({
             family_id: invitation.family_id,
-            role: 'editor',
+            role: roleToAssign,
           });
-          console.log('✅ User updated with family_id');
+          console.log('✅ User updated with family_id and role');
+          
+          await new Promise(resolve => setTimeout(resolve, 500));
           
           const updatedUser = await refetchUser();
           console.log('✅ User refetched:', {
@@ -170,7 +177,7 @@ export default function Dashboard() {
           });
           
           setIsInitializing(false);
-          toast.success("הצטרפת למשפחה בהצלחה!");
+          toast.success(`הצטרפת למשפחה בהצלחה כ${roleToAssign === 'admin' ? 'מנהל' : roleToAssign === 'editor' ? 'עורך' : 'חבר'}!`);
           return;
         }
 
@@ -190,6 +197,8 @@ export default function Dashboard() {
           role: 'owner',
         });
         console.log('✅ User updated as owner');
+        
+        await new Promise(resolve => setTimeout(resolve, 500));
         
         const updatedUser = await refetchUser();
         console.log('✅ User refetched:', {

@@ -47,13 +47,17 @@ export default function AddVoucher() {
           console.log('AddVoucher: Found invitation');
           const invitation = invitations[0];
           await base44.entities.FamilyInvitation.update(invitation.id, { status: 'accepted' });
+          
+          const roleToAssign = invitation.invited_role || 'member';
           await base44.auth.updateMe({
             family_id: invitation.family_id,
-            role: 'editor',
+            role: roleToAssign,
           });
+          
+          await new Promise(resolve => setTimeout(resolve, 500));
           await refetchUser();
           setIsInitializing(false);
-          toast.success("הצטרפת למשפחה בהצלחה!");
+          toast.success(`הצטרפת למשפחה בהצלחה כ${roleToAssign === 'admin' ? 'מנהל' : roleToAssign === 'editor' ? 'עורך' : 'חבר'}!`);
           return;
         }
 
@@ -70,6 +74,7 @@ export default function AddVoucher() {
           role: 'owner',
         });
 
+        await new Promise(resolve => setTimeout(resolve, 500));
         await refetchUser();
         setIsInitializing(false);
         toast.success("משפחה חדשה נוצרה עבורך!");
@@ -85,16 +90,37 @@ export default function AddVoucher() {
   }, [user?.email, user?.family_id, user?.terms_accepted, isInitializing, refetchUser]);
 
   const createVoucherMutation = useMutation({
-    mutationFn: (data) => base44.entities.Voucher.create(data),
+    mutationFn: async (data) => {
+      console.log('💾 Creating voucher:', data);
+      const result = await base44.entities.Voucher.create(data);
+      console.log('✅ Voucher created:', result);
+      return result;
+    },
     onSuccess: () => {
+      console.log('✅ Voucher saved successfully');
       queryClient.invalidateQueries({ queryKey: ['vouchers'] });
+      queryClient.invalidateQueries({ queryKey: ['all-vouchers'] });
+      toast.success("השובר נשמר בהצלחה!");
       navigate(createPageUrl("Dashboard"));
+    },
+    onError: (error) => {
+      console.error('❌ Error creating voucher:', error);
+      toast.error(`שגיאה בשמירת השובר: ${error.message}`);
     },
   });
 
   const handleSubmit = async (voucherData) => {
+    console.log('📝 Form submitted with data:', voucherData);
+    
     if (!user?.family_id) {
+      console.error('❌ No family_id found');
       toast.error("אנא המתן להקמת המשפחה...");
+      return;
+    }
+
+    if (!voucherData.name || !voucherData.expiry_date) {
+      console.error('❌ Missing required fields');
+      toast.error("יש למלא את כל השדות החובה");
       return;
     }
 
@@ -117,6 +143,7 @@ export default function AddVoucher() {
       created_by: user.email,
     };
 
+    console.log('💾 Saving voucher with data:', dataToSave);
     await createVoucherMutation.mutateAsync(dataToSave);
   };
 
