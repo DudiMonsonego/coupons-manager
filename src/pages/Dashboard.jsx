@@ -41,7 +41,6 @@ export default function Dashboard() {
     initialData: null,
   });
 
-  // Debounce search
   useEffect(() => {
     if (debounceTimerRef.current) {
       clearTimeout(debounceTimerRef.current);
@@ -108,57 +107,74 @@ export default function Dashboard() {
 
   useEffect(() => {
     const initializeFamily = async () => {
-      // Check if already initialized
       if (hasInitializedRef.current) return;
-      
-      // Check if user exists and doesn't have family
       if (!user) return;
+      
+      console.log('🔍 Dashboard Init Check:', {
+        email: user.email,
+        family_id: user.family_id,
+        role: user.role,
+        terms_accepted: user.terms_accepted
+      });
+      
       if (user.family_id) {
+        console.log('✅ User already has family_id:', user.family_id);
         hasInitializedRef.current = true;
         return;
       }
       
-      // Wait for terms acceptance
-      if (!user.terms_accepted) return;
+      if (!user.terms_accepted) {
+        console.log('⏸️ Waiting for terms acceptance');
+        return;
+      }
       
-      // Prevent multiple runs
-      if (isInitializing) return;
+      if (isInitializing) {
+        console.log('⏸️ Already initializing');
+        return;
+      }
 
-      console.log('Starting family initialization for:', user.email);
+      console.log('🚀 Starting family initialization');
       setIsInitializing(true);
       hasInitializedRef.current = true;
 
       try {
-        // Check for pending invitations
+        console.log('🔍 Checking for invitations...');
         const invitations = await base44.entities.FamilyInvitation.filter({
           invited_email: user.email,
           status: 'pending'
         });
 
+        console.log('📧 Found invitations:', invitations.length);
+
         if (invitations.length > 0) {
-          console.log('Found invitation, joining family');
           const invitation = invitations[0];
+          console.log('✉️ Processing invitation:', {
+            id: invitation.id,
+            family_id: invitation.family_id,
+            invited_by: invitation.invited_by
+          });
           
-          // Update invitation status
           await base44.entities.FamilyInvitation.update(invitation.id, { status: 'accepted' });
+          console.log('✅ Invitation marked as accepted');
           
-          // Join family
           await base44.auth.updateMe({
             family_id: invitation.family_id,
             role: 'editor',
           });
+          console.log('✅ User updated with family_id');
           
-          // Force refetch
           const updatedUser = await refetchUser();
-          console.log('Joined family successfully:', updatedUser.data?.family_id);
+          console.log('✅ User refetched:', {
+            family_id: updatedUser.data?.family_id,
+            role: updatedUser.data?.role
+          });
           
           setIsInitializing(false);
           toast.success("הצטרפת למשפחה בהצלחה!");
           return;
         }
 
-        // Create new family
-        console.log('No invitation found, creating new family');
+        console.log('🏠 No invitation found, creating new family');
         const familyName = `המשפחה של ${user.custom_name || user.full_name || 'משתמש'}`;
         
         const family = await base44.entities.FamilyGroup.create({
@@ -167,32 +183,37 @@ export default function Dashboard() {
           invite_code: Math.random().toString(36).substring(2, 10).toUpperCase(),
         });
         
-        console.log('Family created:', family.id);
+        console.log('✅ Family created:', family.id);
 
-        // Update user with family_id
         await base44.auth.updateMe({
           family_id: family.id,
           role: 'owner',
         });
+        console.log('✅ User updated as owner');
         
-        // Force refetch
         const updatedUser = await refetchUser();
-        console.log('User updated with family_id:', updatedUser.data?.family_id);
+        console.log('✅ User refetched:', {
+          family_id: updatedUser.data?.family_id,
+          role: updatedUser.data?.role
+        });
         
         setIsInitializing(false);
         toast.success("משפחה חדשה נוצרה עבורך!");
       } catch (error) {
-        console.error("Error initializing family:", error);
+        console.error("❌ Error initializing family:", error);
+        console.error("Error details:", {
+          message: error.message,
+          stack: error.stack
+        });
         setIsInitializing(false);
         hasInitializedRef.current = false;
-        toast.error(`שגיאה ביצירת משפחה: ${error.message}`);
+        toast.error(`שגיאה: ${error.message}`);
       }
     };
 
     initializeFamily();
   }, [user?.email, user?.family_id, user?.terms_accepted, isInitializing, refetchUser]);
 
-  // Fetch vouchers using backend function with pagination
   const { data: voucherData, isLoading } = useQuery({
     queryKey: ['vouchers', user?.family_id, currentPage, debouncedSearch, filters],
     queryFn: async () => {
@@ -213,7 +234,6 @@ export default function Dashboard() {
     keepPreviousData: true,
   });
 
-  // Fetch all vouchers for stats (without pagination)
   const { data: allVouchersData } = useQuery({
     queryKey: ['all-vouchers', user?.family_id],
     queryFn: async () => {
@@ -258,14 +278,13 @@ export default function Dashboard() {
 
   const activeVouchersCount = allVouchersData.vouchers.filter(v => v.status === 'unused').length;
 
-  // Show loading while initializing or waiting for family
   if (!user || isInitializing || (!user.family_id && user.terms_accepted)) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
           <div className="w-16 h-16 border-4 border-sky-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
           <p className="text-gray-600">מקים את המשפחה שלך...</p>
-          <p className="text-sm text-gray-500 mt-2">זה אמור לקחת רק כמה שניות</p>
+          <p className="text-xs text-gray-500 mt-2">בדוק את ה-Console (F12) למידע נוסף</p>
         </div>
         <TermsDialog
           open={showTerms}
@@ -276,7 +295,6 @@ export default function Dashboard() {
     );
   }
 
-  // Show PIN verification if needed
   if (user.require_pin && !pinVerified) {
     return (
       <div className="flex items-center justify-center min-h-screen">
