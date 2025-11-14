@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -7,7 +7,6 @@ import { createPageUrl } from "@/utils";
 import { Plus, Grid3x3, List, Search, ChevronLeft, ChevronRight } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
-import { debounce } from "lodash";
 
 import VoucherStats from "../components/dashboard/VoucherStats";
 import ExpiringVouchers from "../components/dashboard/ExpiringVouchers";
@@ -33,6 +32,7 @@ export default function Dashboard() {
   const [showPin, setShowPin] = useState(false);
   const [pinVerified, setPinVerified] = useState(false);
   const initializingRef = useRef(false);
+  const debounceTimerRef = useRef(null);
 
   const { data: user, refetch: refetchUser } = useQuery({
     queryKey: ['user'],
@@ -41,16 +41,22 @@ export default function Dashboard() {
   });
 
   // Debounce search
-  const debouncedSetSearch = useRef(
-    debounce((value) => {
-      setDebouncedSearch(value);
-      setCurrentPage(1);
-    }, 500)
-  ).current;
-
   useEffect(() => {
-    debouncedSetSearch(searchQuery);
-  }, [searchQuery, debouncedSetSearch]);
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+    
+    debounceTimerRef.current = setTimeout(() => {
+      setDebouncedSearch(searchQuery);
+      setCurrentPage(1);
+    }, 500);
+
+    return () => {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+      }
+    };
+  }, [searchQuery]);
 
   useEffect(() => {
     if (user && !user.terms_accepted) {
