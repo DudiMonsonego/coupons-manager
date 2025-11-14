@@ -4,10 +4,10 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
-import { Plus, Grid3x3, List, Search } from "lucide-react";
+import { Plus, Grid3x3, List, Search, ChevronLeft, ChevronRight } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { differenceInDays } from "date-fns";
 import { toast } from "sonner";
+import { debounce } from "lodash";
 
 import VoucherStats from "../components/dashboard/VoucherStats";
 import ExpiringVouchers from "../components/dashboard/ExpiringVouchers";
@@ -19,7 +19,9 @@ import PinDialog from "../components/auth/PinDialog";
 export default function Dashboard() {
   const queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [viewMode, setViewMode] = useState("grid");
+  const [currentPage, setCurrentPage] = useState(1);
   const [filters, setFilters] = useState({
     category: "all",
     status: "all",
@@ -37,6 +39,18 @@ export default function Dashboard() {
     queryFn: () => base44.auth.me(),
     initialData: null,
   });
+
+  // Debounce search
+  const debouncedSetSearch = useRef(
+    debounce((value) => {
+      setDebouncedSearch(value);
+      setCurrentPage(1);
+    }, 500)
+  ).current;
+
+  useEffect(() => {
+    debouncedSetSearch(searchQuery);
+  }, [searchQuery, debouncedSetSearch]);
 
   useEffect(() => {
     if (user && !user.terms_accepted) {
@@ -136,13 +150,41 @@ export default function Dashboard() {
     initializeFamily();
   }, [user, refetchUser]);
 
-  const { data: allVouchers, isLoading } = useQuery({
-    queryKey: ['vouchers', user?.family_id],
-    queryFn: () => base44.entities.Voucher.filter({ 
-      is_archived: false,
-      family_id: user?.family_id 
-    }, '-created_date'),
-    initialData: [],
+  // Fetch vouchers using backend function with pagination
+  const { data: voucherData, isLoading } = useQuery({
+    queryKey: ['vouchers', user?.family_id, currentPage, debouncedSearch, filters],
+    queryFn: async () => {
+      return await base44.functions.filterVouchers({
+        family_id: user?.family_id,
+        search: debouncedSearch,
+        category: filters.category,
+        status: filters.status,
+        minValue: filters.minValue,
+        maxValue: filters.maxValue,
+        expiryDays: filters.expiryDays,
+        page: currentPage,
+        limit: 12
+      });
+    },
+    initialData: { vouchers: [], pagination: { page: 1, limit: 12, total: 0, totalPages: 0, hasNext: false, hasPrev: false } },
+    enabled: !!user?.family_id && (!user?.require_pin || pinVerified),
+    keepPreviousData: true,
+  });
+
+  // Fetch all vouchers for stats (without pagination)
+  const { data: allVouchersData } = useQuery({
+    queryKey: ['all-vouchers', user?.family_id],
+    queryFn: async () => {
+      return await base44.functions.filterVouchers({
+        family_id: user?.family_id,
+        search: '',
+        category: 'all',
+        status: 'all',
+        page: 1,
+        limit: 1000
+      });
+    },
+    initialData: { vouchers: [] },
     enabled: !!user?.family_id && (!user?.require_pin || pinVerified),
   });
 
@@ -150,6 +192,7 @@ export default function Dashboard() {
     mutationFn: (id) => base44.entities.Voucher.update(id, { is_archived: true }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['vouchers'] });
+      queryClient.invalidateQueries({ queryKey: ['all-vouchers'] });
     },
   });
 
@@ -166,30 +209,12 @@ export default function Dashboard() {
     }
   };
 
-  const filteredVouchers = allVouchers.filter(voucher => {
-    const matchesSearch = 
-      voucher.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      voucher.code?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      voucher.notes?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      voucher.tag?.toLowerCase().includes(searchQuery.toLowerCase());
-    
-    const matchesCategory = filters.category === "all" || voucher.category === filters.category;
-    const matchesStatus = filters.status === "all" || voucher.status === filters.status;
-    
-    const voucherValue = voucher.value_numeric || 0;
-    const matchesMinValue = !filters.minValue || voucherValue >= filters.minValue;
-    const matchesMaxValue = !filters.maxValue || voucherValue <= filters.maxValue;
-    
-    let matchesExpiryDays = true;
-    if (filters.expiryDays) {
-      const daysUntilExpiry = differenceInDays(new Date(voucher.expiry_date), new Date());
-      matchesExpiryDays = daysUntilExpiry >= 0 && daysUntilExpiry <= filters.expiryDays;
-    }
-    
-    return matchesSearch && matchesCategory && matchesStatus && matchesMinValue && matchesMaxValue && matchesExpiryDays;
-  });
+  const handlePageChange = (newPage) => {
+    setCurrentPage(newPage);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
-  const activeVouchersCount = allVouchers.filter(v => v.status === 'unused').length;
+  const activeVouchersCount = allVouchersData.vouchers.filter(v => v.status === 'unused').length;
 
   if (!user?.family_id || (user?.require_pin && !pinVerified)) {
     return (
@@ -256,8 +281,8 @@ export default function Dashboard() {
         </div>
       </div>
 
-      <VoucherStats vouchers={allVouchers} />
-      <ExpiringVouchers vouchers={allVouchers} />
+      <VoucherStats vouchers={allVouchersData.vouchers} />
+      <ExpiringVouchers vouchers={allVouchersData.vouchers} />
 
       <div className="bg-white/80 backdrop-blur-sm rounded-3xl p-6 shadow-xl border-2 border-purple-200">
         <div className="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between mb-6">
@@ -290,19 +315,50 @@ export default function Dashboard() {
           </div>
         </div>
 
-        <VoucherFilters filters={filters} setFilters={setFilters} />
+        <VoucherFilters filters={filters} setFilters={(newFilters) => {
+          setFilters(newFilters);
+          setCurrentPage(1);
+        }} />
       </div>
 
       <div className="bg-white/80 backdrop-blur-sm rounded-3xl p-6 shadow-xl border-2 border-purple-200">
-        <h3 className="text-2xl font-bold bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent mb-6 text-right">
-          השוברים של המשפחה ({filteredVouchers.length})
-        </h3>
+        <div className="flex items-center justify-between mb-6">
+          <h3 className="text-2xl font-bold bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent text-right">
+            השוברים של המשפחה ({voucherData.pagination.total})
+          </h3>
+          
+          {voucherData.pagination.totalPages > 1 && (
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => handlePageChange(currentPage - 1)}
+                disabled={!voucherData.pagination.hasPrev}
+                className="border-2"
+              >
+                <ChevronRight className="w-5 h-5" />
+              </Button>
+              <span className="text-sm text-gray-600 px-3">
+                עמוד {currentPage} מתוך {voucherData.pagination.totalPages}
+              </span>
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => handlePageChange(currentPage + 1)}
+                disabled={!voucherData.pagination.hasNext}
+                className="border-2"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </Button>
+            </div>
+          )}
+        </div>
         
         {isLoading ? (
           <div className="text-center py-12">
             <div className="inline-block w-12 h-12 border-4 border-purple-500 border-t-transparent rounded-full animate-spin" />
           </div>
-        ) : filteredVouchers.length === 0 ? (
+        ) : voucherData.vouchers.length === 0 ? (
           <div className="text-center py-12">
             <p className="text-gray-500 text-lg">
               {searchQuery || filters.category !== "all" || filters.status !== "all" || filters.minValue || filters.maxValue || filters.expiryDays
@@ -311,21 +367,79 @@ export default function Dashboard() {
             </p>
           </div>
         ) : (
-          <div className={
-            viewMode === "grid"
-              ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
-              : "space-y-4"
-          }>
-            {filteredVouchers.map((voucher) => (
-              <VoucherCard
-                key={voucher.id}
-                voucher={voucher}
-                viewMode={viewMode}
-                onDelete={canDeleteVoucher ? () => archiveVoucherMutation.mutate(voucher.id) : undefined}
-                canEdit={['owner', 'admin', 'editor'].includes(user?.role)}
-              />
-            ))}
-          </div>
+          <>
+            <div className={
+              viewMode === "grid"
+                ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+                : "space-y-4"
+            }>
+              {voucherData.vouchers.map((voucher) => (
+                <VoucherCard
+                  key={voucher.id}
+                  voucher={voucher}
+                  viewMode={viewMode}
+                  onDelete={canDeleteVoucher ? () => archiveVoucherMutation.mutate(voucher.id) : undefined}
+                  canEdit={['owner', 'admin', 'editor'].includes(user?.role)}
+                />
+              ))}
+            </div>
+
+            {voucherData.pagination.totalPages > 1 && (
+              <div className="flex items-center justify-center gap-2 mt-8">
+                <Button
+                  variant="outline"
+                  onClick={() => handlePageChange(currentPage - 1)}
+                  disabled={!voucherData.pagination.hasPrev}
+                  className="border-2"
+                >
+                  <ChevronRight className="w-5 h-5 ml-2" />
+                  הקודם
+                </Button>
+                <div className="flex gap-2">
+                  {Array.from({ length: voucherData.pagination.totalPages }, (_, i) => i + 1)
+                    .filter(page => {
+                      return page === 1 || 
+                             page === voucherData.pagination.totalPages || 
+                             Math.abs(page - currentPage) <= 1;
+                    })
+                    .map((page, idx, arr) => {
+                      if (idx > 0 && page - arr[idx - 1] > 1) {
+                        return [
+                          <span key={`ellipsis-${page}`} className="px-2 text-gray-400">...</span>,
+                          <Button
+                            key={page}
+                            variant={page === currentPage ? "default" : "outline"}
+                            onClick={() => handlePageChange(page)}
+                            className={page === currentPage ? "bg-gradient-to-r from-violet-500 to-purple-600" : "border-2"}
+                          >
+                            {page}
+                          </Button>
+                        ];
+                      }
+                      return (
+                        <Button
+                          key={page}
+                          variant={page === currentPage ? "default" : "outline"}
+                          onClick={() => handlePageChange(page)}
+                          className={page === currentPage ? "bg-gradient-to-r from-violet-500 to-purple-600" : "border-2"}
+                        >
+                          {page}
+                        </Button>
+                      );
+                    })}
+                </div>
+                <Button
+                  variant="outline"
+                  onClick={() => handlePageChange(currentPage + 1)}
+                  disabled={!voucherData.pagination.hasNext}
+                  className="border-2"
+                >
+                  הבא
+                  <ChevronLeft className="w-5 h-5 mr-2" />
+                </Button>
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>

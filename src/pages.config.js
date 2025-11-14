@@ -4,6 +4,7 @@ import VoucherDetails from './pages/VoucherDetails';
 import Settings from './pages/Settings';
 import Archive from './pages/Archive';
 import Family from './pages/Family';
+import Admin from './pages/Admin';
 import Layout from './Layout.jsx';
 
 
@@ -14,6 +15,7 @@ export const PAGES = {
     "Settings": Settings,
     "Archive": Archive,
     "Family": Family,
+    "Admin": Admin,
 }
 
 export const pagesConfig = {
