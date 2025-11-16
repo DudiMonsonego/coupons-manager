@@ -1,6 +1,3 @@
-// AddVoucher.jsx — Full version with Usage Tracking (Method B)
-// This file supports usage logs (VoucherUsage entity)
-
 import React, { useEffect, useRef } from "react";
 import { base44 } from "@/api/base44Client";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
@@ -18,8 +15,9 @@ export default function AddVoucher() {
   const queryClient = useQueryClient();
   const hasInitializedRef = useRef(false);
 
+  // --- Fetch user info ---
   const { data: user, refetch: refetchUser } = useQuery({
-    queryKey: ['user'],
+    queryKey: ["user"],
     queryFn: async () => {
       const userData = await base44.auth.me();
       return userData;
@@ -27,34 +25,34 @@ export default function AddVoucher() {
     initialData: null,
   });
 
+  // --- Initialize family if needed ---
   useEffect(() => {
     const initializeFamily = async () => {
-      if (hasInitializedRef.current || !user || user.family_id || !user.terms_accepted) return;
-      hasInitializedRef.current = true;
+      if (hasInitializedRef.current || !user || user.family_id || !user.terms_accepted)
+        return;
 
+      hasInitializedRef.current = true;
       try {
         const invitations = await base44.entities.FamilyInvitation.filter({
           invited_email: user.email,
-          status: 'pending'
+          status: "pending",
         });
 
         if (invitations.length > 0) {
           const invitation = invitations[0];
-          await base44.entities.FamilyInvitation.update(invitation.id, { status: 'accepted' });
-
-          const roleToAssign = invitation.invited_role || 'member';
+          await base44.entities.FamilyInvitation.update(invitation.id, {
+            status: "accepted",
+          });
           await base44.auth.updateMe({
             family_id: invitation.family_id,
-            family_role: roleToAssign,
+            family_role: invitation.invited_role || "member",
           });
-
-          await new Promise(resolve => setTimeout(resolve, 500));
           await refetchUser();
-          toast.success('הצטרפת למשפחה!');
+          toast.success("הצטרפת למשפחה!");
           return;
         }
 
-        const familyName = `המשפחה של ${user.custom_name || user.full_name || 'משתמש'}`;
+        const familyName = `המשפחה של ${user.custom_name || user.full_name || "משתמש"}`;
         const family = await base44.entities.FamilyGroup.create({
           family_name: familyName,
           created_by: user.email,
@@ -63,10 +61,9 @@ export default function AddVoucher() {
 
         await base44.auth.updateMe({
           family_id: family.id,
-          family_role: 'owner',
+          family_role: "owner",
         });
 
-        await new Promise(resolve => setTimeout(resolve, 500));
         await refetchUser();
         toast.success("משפחה נוצרה!");
       } catch (error) {
@@ -78,14 +75,15 @@ export default function AddVoucher() {
     initializeFamily();
   }, [user?.email, user?.family_id, user?.terms_accepted, refetchUser]);
 
-  // Create Voucher
+  // --- Mutation to create voucher ---
   const createVoucherMutation = useMutation({
     mutationFn: async (data) => {
       const result = await base44.entities.Voucher.create(data);
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['vouchers'] });
+      queryClient.invalidateQueries({ queryKey: ["vouchers"] });
+      queryClient.invalidateQueries({ queryKey: ["all-vouchers"] });
       toast.success("השובר נשמר!");
       navigate(createPageUrl("Dashboard"));
     },
@@ -94,6 +92,7 @@ export default function AddVoucher() {
     },
   });
 
+  // --- Handle form submit ---
   const handleSubmit = async (voucherData) => {
     if (!user?.family_id) {
       toast.error("אנא המתן...");
@@ -105,21 +104,35 @@ export default function AddVoucher() {
       return;
     }
 
+    // --- Calculate remaining and status ---
+    let remaining = null;
+    let status = "unused";
+
+    if (voucherData.value_numeric !== null && voucherData.value_numeric !== undefined) {
+      remaining = voucherData.is_partial
+        ? (voucherData.value_numeric || 0) - (voucherData.used_amount || 0)
+        : voucherData.value_numeric;
+
+      status =
+        remaining === 0
+          ? "fully_used"
+          : voucherData.used_amount > 0
+          ? "partially_used"
+          : "unused";
+    }
+
     const dataToSave = {
-      name: voucherData.name,
-      expiry_date: voucherData.expiry_date,
-      value_numeric: voucherData.value_numeric || null,
-      value_currency: voucherData.value_currency || null,
-      shop_name: voucherData.shop_name || null,
-      notes: voucherData.notes || null,
-      repayment_amount: voucherData.repayment_amount || null,
-      allowed: voucherData.allowed ?? true,
+      ...voucherData,
+      remaining_amount: remaining,
+      status,
       family_id: user.family_id,
+      created_by: user.email,
     };
 
     await createVoucherMutation.mutateAsync(dataToSave);
   };
 
+  // --- Loading / initializing state ---
   if (!user || (!user.family_id && user.terms_accepted)) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -131,7 +144,8 @@ export default function AddVoucher() {
     );
   }
 
-  const canAddVoucher = user && ['owner', 'admin', 'editor'].includes(user.family_role);
+  const canAddVoucher =
+    user && ["owner", "admin", "editor"].includes(user.family_role);
 
   if (!canAddVoucher) {
     return (
@@ -143,7 +157,7 @@ export default function AddVoucher() {
             </div>
             <h2 className="text-2xl font-bold text-gray-800 mb-2">אין הרשאה</h2>
             <p className="text-gray-600 mb-6">
-              התפקיד שלך: <strong>{user.family_role || 'לא מוגדר'}</strong>
+              התפקיד שלך: <strong>{user.family_role || "לא מוגדר"}</strong>
             </p>
             <Button onClick={() => navigate(createPageUrl("Dashboard"))}>
               חזור
@@ -161,7 +175,11 @@ export default function AddVoucher() {
           <CardTitle className="text-xl md:text-2xl text-right">הזנת שובר</CardTitle>
         </CardHeader>
         <CardContent className="p-4 md:p-6">
-          <ManualForm onSubmit={handleSubmit} isLoading={createVoucherMutation.isPending} user={user} />
+          <ManualForm
+            onSubmit={handleSubmit}
+            isLoading={createVoucherMutation.isPending}
+            user={user}
+          />
         </CardContent>
       </Card>
     </div>
