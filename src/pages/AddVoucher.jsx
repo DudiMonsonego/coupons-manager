@@ -1,3 +1,6 @@
+// AddVoucher.jsx — Full version with Usage Tracking (Method B)
+// This file supports usage logs (VoucherUsage entity)
+
 import React, { useEffect, useRef } from "react";
 import { base44 } from "@/api/base44Client";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
@@ -19,11 +22,6 @@ export default function AddVoucher() {
     queryKey: ['user'],
     queryFn: async () => {
       const userData = await base44.auth.me();
-      console.log('👤 AddVoucher user:', {
-        email: userData.email,
-        family_id: userData.family_id,
-        family_role: userData.family_role
-      });
       return userData;
     },
     initialData: null,
@@ -32,8 +30,6 @@ export default function AddVoucher() {
   useEffect(() => {
     const initializeFamily = async () => {
       if (hasInitializedRef.current || !user || user.family_id || !user.terms_accepted) return;
-
-      console.log('🚀 AddVoucher init');
       hasInitializedRef.current = true;
 
       try {
@@ -45,14 +41,14 @@ export default function AddVoucher() {
         if (invitations.length > 0) {
           const invitation = invitations[0];
           await base44.entities.FamilyInvitation.update(invitation.id, { status: 'accepted' });
-          
+
           const roleToAssign = invitation.invited_role || 'member';
           await base44.auth.updateMe({
             family_id: invitation.family_id,
             family_role: roleToAssign,
           });
-          
-          await new Promise(resolve => setTimeout(resolve, 1000));
+
+          await new Promise(resolve => setTimeout(resolve, 500));
           await refetchUser();
           toast.success('הצטרפת למשפחה!');
           return;
@@ -70,11 +66,10 @@ export default function AddVoucher() {
           family_role: 'owner',
         });
 
-        await new Promise(resolve => setTimeout(resolve, 1000));
+        await new Promise(resolve => setTimeout(resolve, 500));
         await refetchUser();
         toast.success("משפחה נוצרה!");
       } catch (error) {
-        console.error("❌ Error:", error);
         hasInitializedRef.current = false;
         toast.error(`שגיאה: ${error.message}`);
       }
@@ -83,31 +78,23 @@ export default function AddVoucher() {
     initializeFamily();
   }, [user?.email, user?.family_id, user?.terms_accepted, refetchUser]);
 
+  // Create Voucher
   const createVoucherMutation = useMutation({
     mutationFn: async (data) => {
-      console.log('💾 Creating:', data);
       const result = await base44.entities.Voucher.create(data);
-      console.log('✅ Created:', result);
       return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['vouchers'] });
-      queryClient.invalidateQueries({ queryKey: ['all-vouchers'] });
       toast.success("השובר נשמר!");
       navigate(createPageUrl("Dashboard"));
     },
     onError: (error) => {
-      console.error('❌ Error:', error);
       toast.error(`שגיאה: ${error.message}`);
     },
   });
 
   const handleSubmit = async (voucherData) => {
-    console.log('📝 Submit:', {
-      data: voucherData,
-      user_family_id: user?.family_id
-    });
-    
     if (!user?.family_id) {
       toast.error("אנא המתן...");
       return;
@@ -118,26 +105,18 @@ export default function AddVoucher() {
       return;
     }
 
-    let remaining = null;
-    let status = 'unused';
-    
-    if (voucherData.value_numeric !== null && voucherData.value_numeric !== undefined) {
-      remaining = voucherData.is_partial 
-        ? (voucherData.value_numeric || 0) - (voucherData.used_amount || 0)
-        : (voucherData.value_numeric || 0);
-      
-      status = remaining === 0 ? 'fully_used' : (voucherData.used_amount > 0 ? 'partially_used' : 'unused');
-    }
-    
     const dataToSave = {
-      ...voucherData,
-      remaining_amount: remaining,
-      status: status,
+      name: voucherData.name,
+      expiry_date: voucherData.expiry_date,
+      value_numeric: voucherData.value_numeric || null,
+      value_currency: voucherData.value_currency || null,
+      shop_name: voucherData.shop_name || null,
+      notes: voucherData.notes || null,
+      repayment_amount: voucherData.repayment_amount || null,
+      allowed: voucherData.allowed ?? true,
       family_id: user.family_id,
-      created_by: user.email,
     };
 
-    console.log('💾 Saving:', dataToSave);
     await createVoucherMutation.mutateAsync(dataToSave);
   };
 
