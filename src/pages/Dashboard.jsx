@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useRef } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -32,13 +31,21 @@ export default function Dashboard() {
   const [showTerms, setShowTerms] = useState(false);
   const [showPin, setShowPin] = useState(false);
   const [pinVerified, setPinVerified] = useState(false);
-  const [isInitializing, setIsInitializing] = useState(false);
   const hasInitializedRef = useRef(false);
   const debounceTimerRef = useRef(null);
 
   const { data: user, refetch: refetchUser } = useQuery({
     queryKey: ['user'],
-    queryFn: () => base44.auth.me(),
+    queryFn: async () => {
+      const userData = await base44.auth.me();
+      console.log('👤 Current user:', {
+        email: userData.email,
+        family_id: userData.family_id,
+        role: userData.role,
+        terms_accepted: userData.terms_accepted
+      });
+      return userData;
+    },
     initialData: null,
   });
 
@@ -73,6 +80,7 @@ export default function Dashboard() {
 
   const acceptTermsMutation = useMutation({
     mutationFn: async () => {
+      console.log('✅ Accepting terms...');
       await base44.auth.updateMe({
         terms_accepted: true,
         terms_accepted_date: new Date().toISOString(),
@@ -83,6 +91,7 @@ export default function Dashboard() {
         version: "1.0",
         accepted_date: new Date().toISOString(),
       });
+      console.log('✅ Terms accepted');
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['user'] });
@@ -108,14 +117,21 @@ export default function Dashboard() {
 
   useEffect(() => {
     const initializeFamily = async () => {
-      if (hasInitializedRef.current) return;
-      if (!user) return;
+      if (hasInitializedRef.current) {
+        console.log('⏭️ Already initialized, skipping');
+        return;
+      }
       
-      console.log('🔍 Dashboard Init Check:', {
+      if (!user) {
+        console.log('⏸️ No user yet');
+        return;
+      }
+      
+      console.log('🔍 Init check:', {
         email: user.email,
         family_id: user.family_id,
-        role: user.role,
-        terms_accepted: user.terms_accepted
+        terms_accepted: user.terms_accepted,
+        initialized: hasInitializedRef.current
       });
       
       if (user.family_id) {
@@ -128,32 +144,26 @@ export default function Dashboard() {
         console.log('⏸️ Waiting for terms acceptance');
         return;
       }
-      
-      if (isInitializing) {
-        console.log('⏸️ Already initializing');
-        return;
-      }
 
       console.log('🚀 Starting family initialization');
-      setIsInitializing(true);
       hasInitializedRef.current = true;
 
       try {
-        console.log('🔍 Checking for invitations...');
+        console.log('📧 Checking for invitations for:', user.email);
         const invitations = await base44.entities.FamilyInvitation.filter({
           invited_email: user.email,
           status: 'pending'
         });
 
-        console.log('📧 Found invitations:', invitations.length);
+        console.log('📬 Invitations found:', invitations.length, invitations);
 
         if (invitations.length > 0) {
           const invitation = invitations[0];
           console.log('✉️ Processing invitation:', {
             id: invitation.id,
             family_id: invitation.family_id,
-            invited_by: invitation.invited_by,
-            invited_role: invitation.invited_role
+            invited_role: invitation.invited_role,
+            invited_by: invitation.invited_by
           });
           
           await base44.entities.FamilyInvitation.update(invitation.id, { status: 'accepted' });
@@ -166,9 +176,9 @@ export default function Dashboard() {
             family_id: invitation.family_id,
             role: roleToAssign,
           });
-          console.log('✅ User updated with family_id and role');
+          console.log('✅ User updated with family_id:', invitation.family_id, 'and role:', roleToAssign);
           
-          await new Promise(resolve => setTimeout(resolve, 500));
+          await new Promise(resolve => setTimeout(resolve, 1000));
           
           const updatedUser = await refetchUser();
           console.log('✅ User refetched:', {
@@ -176,7 +186,6 @@ export default function Dashboard() {
             role: updatedUser.data?.role
           });
           
-          setIsInitializing(false);
           toast.success(`הצטרפת למשפחה בהצלחה כ${roleToAssign === 'admin' ? 'מנהל' : roleToAssign === 'editor' ? 'עורך' : 'חבר'}!`);
           return;
         }
@@ -196,9 +205,9 @@ export default function Dashboard() {
           family_id: family.id,
           role: 'owner',
         });
-        console.log('✅ User updated as owner');
+        console.log('✅ User updated as owner of family:', family.id);
         
-        await new Promise(resolve => setTimeout(resolve, 500));
+        await new Promise(resolve => setTimeout(resolve, 1000));
         
         const updatedUser = await refetchUser();
         console.log('✅ User refetched:', {
@@ -206,26 +215,26 @@ export default function Dashboard() {
           role: updatedUser.data?.role
         });
         
-        setIsInitializing(false);
         toast.success("משפחה חדשה נוצרה עבורך!");
       } catch (error) {
         console.error("❌ Error initializing family:", error);
         console.error("Error details:", {
           message: error.message,
-          stack: error.stack
+          stack: error.stack,
+          response: error.response
         });
-        setIsInitializing(false);
         hasInitializedRef.current = false;
         toast.error(`שגיאה: ${error.message}`);
       }
     };
 
     initializeFamily();
-  }, [user?.email, user?.family_id, user?.terms_accepted, isInitializing, refetchUser]);
+  }, [user?.email, user?.family_id, user?.terms_accepted, refetchUser]);
 
   const { data: voucherData, isLoading } = useQuery({
     queryKey: ['vouchers', user?.family_id, currentPage, debouncedSearch, filters],
     queryFn: async () => {
+      console.log('📊 Fetching vouchers for family:', user?.family_id);
       return await base44.functions.filterVouchers({
         family_id: user?.family_id,
         search: debouncedSearch,
@@ -287,14 +296,37 @@ export default function Dashboard() {
 
   const activeVouchersCount = allVouchersData.vouchers.filter(v => v.status === 'unused').length;
 
-  if (!user || isInitializing || (!user.family_id && user.terms_accepted)) {
+  if (!user) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">
-          <div className="w-16 h-16 border-4 border-sky-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-gray-600">מקים את המשפחה שלך...</p>
-          <p className="text-xs text-gray-500 mt-2">בדוק את ה-Console (F12) למידע נוסף</p>
+          <div className="w-16 h-16 border-4 border-violet-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <p className="text-gray-600">טוען...</p>
         </div>
+      </div>
+    );
+  }
+
+  if (!user.family_id && user.terms_accepted) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center">
+          <div className="w-16 h-16 border-4 border-violet-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <p className="text-gray-600">מקים את המשפחה שלך...</p>
+          <p className="text-xs text-gray-500 mt-2">פתח את Console (F12) למידע נוסף</p>
+        </div>
+        <TermsDialog
+          open={showTerms}
+          onAccept={() => acceptTermsMutation.mutate()}
+          onDecline={handleTermsDecline}
+        />
+      </div>
+    );
+  }
+
+  if (showTerms) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
         <TermsDialog
           open={showTerms}
           onAccept={() => acceptTermsMutation.mutate()}
