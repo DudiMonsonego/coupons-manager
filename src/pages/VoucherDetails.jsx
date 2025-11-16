@@ -1,3 +1,4 @@
+
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -56,8 +57,8 @@ export default function VoucherDetails() {
     enabled: !!voucherId && !!user?.family_id,
   });
 
-  const canEdit = user && ['owner', 'admin', 'editor'].includes(user.role);
-  const canDelete = user && ['owner', 'admin'].includes(user.role);
+  const canEdit = user && ['owner', 'admin', 'editor'].includes(user.family_role);
+  const canDelete = user && ['owner', 'admin'].includes(user.family_role);
 
   const updateVoucherMutation = useMutation({
     mutationFn: (data) => base44.entities.Voucher.update(voucherId, data),

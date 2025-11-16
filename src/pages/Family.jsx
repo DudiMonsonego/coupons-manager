@@ -68,13 +68,13 @@ export default function Family() {
           const roleToAssign = invitation.invited_role || 'member';
           await base44.auth.updateMe({
             family_id: invitation.family_id,
-            role: roleToAssign, 
+            family_role: roleToAssign, // Changed from role to family_role
           });
           
           queryClient.invalidateQueries({ queryKey: ['user'] });
           queryClient.invalidateQueries({ queryKey: ['family'] });
           // Update toast message to reflect the assigned role
-          toast.success(`הצטרפת למשפחה בהצלחה כ${roleToAssign === 'admin' ? 'מנהל' : roleToAssign === 'editor' ? 'עורך' : 'חבר'}!`);
+          toast.success("הצטרפת למשפחה!"); // Simplified toast message as per outline
           return;
         }
 
@@ -89,7 +89,7 @@ export default function Family() {
         // The creator of the family is the 'owner'
         await base44.auth.updateMe({
           family_id: family.id,
-          role: 'owner', 
+          family_role: 'owner', // Changed from role to family_role
         });
 
         queryClient.invalidateQueries({ queryKey: ['user'] });
@@ -154,10 +154,10 @@ export default function Family() {
       if (member) {
         // Ensure an owner cannot change their own role or another owner's role without specific logic
         // For simplicity, we just update. More robust logic might be needed here.
-        if (member.role === 'owner' && newRole !== 'owner') {
+        if (member.family_role === 'owner' && newRole !== 'owner') { // Changed from role to family_role
           throw new Error("לא ניתן לשנות את תפקיד הבעלים ישירות.");
         }
-        await base44.entities.User.update(member.id, { role: newRole });
+        await base44.entities.User.update(member.id, { family_role: newRole }); // Changed from role to family_role
       } else {
         throw new Error("חבר משפחה לא נמצא.");
       }
@@ -192,7 +192,7 @@ export default function Family() {
   }
 
   // Determine if the current user has permissions to manage (owner or admin)
-  const isOwnerOrAdmin = ['owner', 'admin'].includes(user?.role);
+  const isOwnerOrAdmin = ['owner', 'admin'].includes(user?.family_role); // Changed from role to family_role
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-6 space-y-6">
@@ -282,14 +282,14 @@ export default function Family() {
                 </div>
                 <div className="flex items-center gap-2">
                   {/* Allow 'owner' to change roles of other members */}
-                  {user?.role === 'owner' && member.email !== user.email ? (
+                  {user?.family_role === 'owner' && member.email !== user.email ? ( // Changed from role to family_role
                     <Select
-                      value={member.role}
+                      value={member.family_role} // Changed from role to family_role
                       onValueChange={(newRole) => changeMemberRoleMutation.mutate({ 
                         memberEmail: member.email, 
                         newRole 
                       })}
-                      disabled={changeMemberRoleMutation.isPending || member.role === 'owner'} // Disable changing an owner's role
+                      disabled={changeMemberRoleMutation.isPending || member.family_role === 'owner'} // Changed from role to family_role
                     >
                       <SelectTrigger className="w-32 h-8 text-xs">
                         <SelectValue />
@@ -302,23 +302,23 @@ export default function Family() {
                     </Select>
                   ) : (
                     <Badge className={
-                      member.role === 'owner' ? 'bg-yellow-100 text-yellow-800 border-yellow-200' :
-                      member.role === 'admin' ? 'bg-blue-100 text-blue-800 border-blue-200' :
-                      member.role === 'editor' ? 'bg-green-100 text-green-800 border-green-200' :
-                      member.role === 'viewer' ? 'bg-gray-100 text-gray-800 border-gray-200' :
+                      member.family_role === 'owner' ? 'bg-yellow-100 text-yellow-800 border-yellow-200' : // Changed from role to family_role
+                      member.family_role === 'admin' ? 'bg-blue-100 text-blue-800 border-blue-200' : // Changed from role to family_role
+                      member.family_role === 'editor' ? 'bg-green-100 text-green-800 border-green-200' : // Changed from role to family_role
+                      member.family_role === 'viewer' ? 'bg-gray-100 text-gray-800 border-gray-200' : // Changed from role to family_role
                       'bg-gray-100 text-gray-800 border-gray-200' // Default for 'member' or unknown
                     }>
-                      {member.role === 'owner' && (
+                      {member.family_role === 'owner' && ( // Changed from role to family_role
                         <>
                           <Crown className="w-3 h-3 ml-1" />
                           בעלים
                         </>
                       )}
-                      {member.role === 'admin' && 'מנהל'}
-                      {member.role === 'editor' && 'עורך'}
-                      {member.role === 'viewer' && 'צופה'}
+                      {member.family_role === 'admin' && 'מנהל'} {/* Changed from role to family_role */}
+                      {member.family_role === 'editor' && 'עורך'} {/* Changed from role to family_role */}
+                      {member.family_role === 'viewer' && 'צופה'} {/* Changed from role to family_role */}
                       {/* Fallback for 'member' role which isn't explicitly listed in outline badges */}
-                      {!['owner', 'admin', 'editor', 'viewer'].includes(member.role) && 'חבר'}
+                      {!['owner', 'admin', 'editor', 'viewer'].includes(member.family_role) && 'חבר'} {/* Changed from role to family_role */}
                     </Badge>
                   )}
                 </div>
@@ -381,12 +381,12 @@ export default function Family() {
             <div>
               <Label className="text-gray-600">התפקיד שלך במשפחה</Label>
               <p className="text-lg font-medium mt-1">
-                {user?.role === 'owner' && 'בעל הבית'}
-                {user?.role === 'admin' && 'מנהל משפחה'}
-                {user?.role === 'editor' && 'עורך'}
-                {user?.role === 'viewer' && 'צופה'}
+                {user?.family_role === 'owner' && 'בעל הבית'} {/* Changed from role to family_role */}
+                {user?.family_role === 'admin' && 'מנהל משפחה'} {/* Changed from role to family_role */}
+                {user?.family_role === 'editor' && 'עורך'} {/* Changed from role to family_role */}
+                {user?.family_role === 'viewer' && 'צופה'} {/* Changed from role to family_role */}
                 {/* Fallback for 'member' or unknown roles */}
-                {!['owner', 'admin', 'editor', 'viewer'].includes(user?.role) && 'חבר משפחה'}
+                {!['owner', 'admin', 'editor', 'viewer'].includes(user?.family_role) && 'חבר משפחה'} {/* Changed from role to family_role */}
               </p>
             </div>
             {isOwnerOrAdmin && ( // Only show family code for owners or admins
