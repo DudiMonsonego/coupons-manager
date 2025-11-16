@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect, useRef } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -38,11 +39,10 @@ export default function Dashboard() {
     queryKey: ['user'],
     queryFn: async () => {
       const userData = await base44.auth.me();
-      console.log('👤 Current user:', {
+      console.log('👤 User loaded:', {
         email: userData.email,
         family_id: userData.family_id,
-        role: userData.role,
-        terms_accepted: userData.terms_accepted
+        family_role: userData.family_role
       });
       return userData;
     },
@@ -80,7 +80,6 @@ export default function Dashboard() {
 
   const acceptTermsMutation = useMutation({
     mutationFn: async () => {
-      console.log('✅ Accepting terms...');
       await base44.auth.updateMe({
         terms_accepted: true,
         terms_accepted_date: new Date().toISOString(),
@@ -91,7 +90,6 @@ export default function Dashboard() {
         version: "1.0",
         accepted_date: new Date().toISOString(),
       });
-      console.log('✅ Terms accepted');
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['user'] });
@@ -117,80 +115,53 @@ export default function Dashboard() {
 
   useEffect(() => {
     const initializeFamily = async () => {
-      if (hasInitializedRef.current) {
-        console.log('⏭️ Already initialized, skipping');
-        return;
-      }
-      
-      if (!user) {
-        console.log('⏸️ No user yet');
-        return;
-      }
-      
-      console.log('🔍 Init check:', {
-        email: user.email,
-        family_id: user.family_id,
-        terms_accepted: user.terms_accepted,
-        initialized: hasInitializedRef.current
-      });
+      if (hasInitializedRef.current) return;
+      if (!user) return;
       
       if (user.family_id) {
-        console.log('✅ User already has family_id:', user.family_id);
+        console.log('✅ User has family_id:', user.family_id);
         hasInitializedRef.current = true;
         return;
       }
       
       if (!user.terms_accepted) {
-        console.log('⏸️ Waiting for terms acceptance');
+        console.log('⏸️ Waiting for terms');
         return;
       }
 
-      console.log('🚀 Starting family initialization');
+      console.log('🚀 Initializing family...');
       hasInitializedRef.current = true;
 
       try {
-        console.log('📧 Checking for invitations for:', user.email);
         const invitations = await base44.entities.FamilyInvitation.filter({
           invited_email: user.email,
           status: 'pending'
         });
 
-        console.log('📬 Invitations found:', invitations.length, invitations);
+        console.log('📧 Invitations:', invitations.length);
 
         if (invitations.length > 0) {
           const invitation = invitations[0];
-          console.log('✉️ Processing invitation:', {
-            id: invitation.id,
-            family_id: invitation.family_id,
-            invited_role: invitation.invited_role,
-            invited_by: invitation.invited_by
-          });
+          console.log('✉️ Joining family:', invitation.family_id);
           
           await base44.entities.FamilyInvitation.update(invitation.id, { status: 'accepted' });
-          console.log('✅ Invitation marked as accepted');
           
           const roleToAssign = invitation.invited_role || 'member';
-          console.log('👤 Assigning role:', roleToAssign);
-          
           await base44.auth.updateMe({
             family_id: invitation.family_id,
-            role: roleToAssign,
+            family_role: roleToAssign,
           });
-          console.log('✅ User updated with family_id:', invitation.family_id, 'and role:', roleToAssign);
+          
+          console.log('✅ Joined family with role:', roleToAssign);
           
           await new Promise(resolve => setTimeout(resolve, 1000));
+          await refetchUser();
           
-          const updatedUser = await refetchUser();
-          console.log('✅ User refetched:', {
-            family_id: updatedUser.data?.family_id,
-            role: updatedUser.data?.role
-          });
-          
-          toast.success(`הצטרפת למשפחה בהצלחה כ${roleToAssign === 'admin' ? 'מנהל' : roleToAssign === 'editor' ? 'עורך' : 'חבר'}!`);
+          toast.success('הצטרפת למשפחה!');
           return;
         }
 
-        console.log('🏠 No invitation found, creating new family');
+        console.log('🏠 Creating new family');
         const familyName = `המשפחה של ${user.custom_name || user.full_name || 'משתמש'}`;
         
         const family = await base44.entities.FamilyGroup.create({
@@ -203,26 +174,17 @@ export default function Dashboard() {
 
         await base44.auth.updateMe({
           family_id: family.id,
-          role: 'owner',
+          family_role: 'owner',
         });
-        console.log('✅ User updated as owner of family:', family.id);
+        
+        console.log('✅ Set as owner');
         
         await new Promise(resolve => setTimeout(resolve, 1000));
+        await refetchUser();
         
-        const updatedUser = await refetchUser();
-        console.log('✅ User refetched:', {
-          family_id: updatedUser.data?.family_id,
-          role: updatedUser.data?.role
-        });
-        
-        toast.success("משפחה חדשה נוצרה עבורך!");
+        toast.success("משפחה נוצרה!");
       } catch (error) {
-        console.error("❌ Error initializing family:", error);
-        console.error("Error details:", {
-          message: error.message,
-          stack: error.stack,
-          response: error.response
-        });
+        console.error("❌ Error:", error);
         hasInitializedRef.current = false;
         toast.error(`שגיאה: ${error.message}`);
       }
@@ -299,10 +261,7 @@ export default function Dashboard() {
   if (!user) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <div className="text-center">
-          <div className="w-16 h-16 border-4 border-violet-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-gray-600">טוען...</p>
-        </div>
+        <div className="w-16 h-16 border-4 border-violet-500 border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
@@ -313,7 +272,6 @@ export default function Dashboard() {
         <div className="text-center">
           <div className="w-16 h-16 border-4 border-violet-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
           <p className="text-gray-600">מקים את המשפחה שלך...</p>
-          <p className="text-xs text-gray-500 mt-2">פתח את Console (F12) למידע נוסף</p>
         </div>
         <TermsDialog
           open={showTerms}
@@ -349,8 +307,8 @@ export default function Dashboard() {
     );
   }
 
-  const canAddVoucher = ['owner', 'admin', 'editor'].includes(user?.role);
-  const canDeleteVoucher = ['owner', 'admin'].includes(user?.role);
+  const canAddVoucher = ['owner', 'admin', 'editor'].includes(user?.family_role);
+  const canDeleteVoucher = ['owner', 'admin'].includes(user?.family_role);
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-6 space-y-6">
@@ -475,7 +433,7 @@ export default function Dashboard() {
                   voucher={voucher}
                   viewMode={viewMode}
                   onDelete={canDeleteVoucher ? () => archiveVoucherMutation.mutate(voucher.id) : undefined}
-                  canEdit={['owner', 'admin', 'editor'].includes(user?.role)}
+                  canEdit={['owner', 'admin', 'editor'].includes(user?.family_role)}
                 />
               ))}
             </div>
