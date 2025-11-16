@@ -1,4 +1,3 @@
-
 import React, { useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -169,7 +168,6 @@ export default function VoucherDetails() {
     );
   }
 
-  // Safe value display - handle null/undefined
   const displayValue = voucher.value || 
     (voucher.value_numeric !== null && voucher.value_numeric !== undefined 
       ? `₪${voucher.value_numeric.toLocaleString()}` 
