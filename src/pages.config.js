@@ -5,7 +5,7 @@ import Settings from './pages/Settings';
 import Archive from './pages/Archive';
 import Family from './pages/Family';
 import Admin from './pages/Admin';
-import Layout from './Layout.jsx';
+import __Layout from './Layout.jsx';
 
 
 export const PAGES = {
@@ -21,5 +21,5 @@ export const PAGES = {
 export const pagesConfig = {
     mainPage: "Dashboard",
     Pages: PAGES,
-    Layout: Layout,
+    Layout: __Layout,
 };
