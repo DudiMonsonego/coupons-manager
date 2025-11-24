@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
+import { createPageUrl } from "@/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,6 +19,7 @@ import {
 } from "@/components/ui/select";
 
 export default function Family() {
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState("editor");
@@ -46,54 +49,7 @@ export default function Family() {
     enabled: !!user?.family_id,
   });
 
-  useEffect(() => {
-    const initializeFamily = async () => {
-      if (!user || user.family_id) return;
 
-      try {
-        const invitations = await base44.entities.FamilyInvitation.filter({
-          invited_email: user.email,
-          status: 'pending'
-        });
-
-        if (invitations.length > 0) {
-          const invitation = invitations[0];
-          await base44.entities.FamilyInvitation.update(invitation.id, { status: 'accepted' });
-          
-          const roleToAssign = invitation.invited_role || 'member';
-          await base44.auth.updateMe({
-            family_id: invitation.family_id,
-            family_role: roleToAssign,
-          });
-          
-          queryClient.invalidateQueries({ queryKey: ['user'] });
-          queryClient.invalidateQueries({ queryKey: ['family'] });
-          toast.success(`הצטרפת למשפחה!`);
-          return;
-        }
-
-        const familyName = `המשפחה של ${user.custom_name || user.full_name || 'משתמש'}`;
-        const family = await base44.entities.FamilyGroup.create({
-          family_name: familyName,
-          created_by: user.email,
-          invite_code: Math.random().toString(36).substring(2, 10).toUpperCase(),
-        });
-
-        await base44.auth.updateMe({
-          family_id: family.id,
-          family_role: 'owner', 
-        });
-
-        queryClient.invalidateQueries({ queryKey: ['user'] });
-        queryClient.invalidateQueries({ queryKey: ['family'] });
-        toast.success("משפחה נוצרה!");
-      } catch (error) {
-        console.error("Error initializing family:", error);
-      }
-    };
-
-    initializeFamily();
-  }, [user, queryClient]);
 
   const sendInviteMutation = useMutation({
     mutationFn: async ({ email, role }) => {
@@ -166,15 +122,15 @@ export default function Family() {
     );
   }
 
+  // נווט לדף יצירת משפחה אם אין family_id
+  React.useEffect(() => {
+    if (user && user.terms_accepted && !user.family_id) {
+      navigate(createPageUrl("CreateFamily"));
+    }
+  }, [user?.family_id, user?.terms_accepted, navigate]);
+
   if (!user.family_id || !familyGroup) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="text-center">
-          <div className="w-16 h-16 border-4 border-sky-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-gray-600">מקים את המשפחה שלך...</p>
-        </div>
-      </div>
-    );
+    return null; // הניווט כבר מתרחש ב-useEffect
   }
 
   const isOwnerOrAdmin = ['owner', 'admin'].includes(user?.family_role);
