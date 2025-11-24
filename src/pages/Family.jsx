@@ -78,10 +78,11 @@ export default function Family() {
         status: 'pending'
       });
 
-      // 2. קריאה לפונקציית השרת (Backend) שיצרנו כדי לשלוח את המייל
+      // 2. קריאה לפונקציית השרת (Backend)
       try {
         await base44.functions.sendFamilyInvitationEmail({ 
-          invitation_id: newInvite.id 
+          // ⭐⭐ שינוי כאן: שולח את האימייל במקום ה-ID (כדי להתאים לתיקון ב-Backend) ⭐⭐
+          invited_email: newInvite.invited_email  
         });
       } catch (emailError) {
         console.error("שגיאה בשליחת המייל (לא קריטית):", emailError);
@@ -91,6 +92,8 @@ export default function Family() {
     onSuccess: () => {
       setInviteEmail("");
       setInviteRole("editor");
+      // ❗ ריענון הקווארי כדי לראות את ההזמנות החדשות (אם יש לך קווארי שמציג אותן)
+      queryClient.invalidateQueries({ queryKey: ['family-invitations'] }); 
       toast.success("ההזמנה נשלחה בהצלחה!");
     },
     onError: (error) => {
@@ -187,6 +190,9 @@ export default function Family() {
             <h1 className="text-2xl md:text-3xl font-bold">{familyGroup?.family_name}</h1>
             <p className="text-purple-100">
                 {isMembersLoading ? "טוען חברים..." : `${familyMembers?.length || 0} חברים במשפחה`}
+            </p>
+            <p className="text-purple-100">
+                {familyGroup?.invite_code ? `קוד: ${familyGroup.invite_code}` : ''}
             </p>
           </div>
         </div>
