@@ -129,8 +129,16 @@ export default function Family() {
     }
   }, [user?.family_id, user?.terms_accepted, navigate]);
 
+  // אם אין עדיין family_id, הצג טעינה
   if (!user.family_id || !familyGroup) {
-    return null; // הניווט כבר מתרחש ב-useEffect
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center">
+          <div className="w-16 h-16 border-4 border-sky-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <p className="text-gray-600">מעביר אותך ליצירת משפחה...</p>
+        </div>
+      </div>
+    );
   }
 
   const isOwnerOrAdmin = ['owner', 'admin'].includes(user?.family_role);

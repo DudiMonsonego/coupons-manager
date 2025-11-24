@@ -114,9 +114,22 @@ export default function Dashboard() {
   // נווט לדף יצירת משפחה אם אין family_id
   React.useEffect(() => {
     if (user && user.terms_accepted && !user.family_id) {
+      console.log('🔀 Redirecting to CreateFamily page');
       navigate(createPageUrl("CreateFamily"));
     }
   }, [user?.family_id, user?.terms_accepted, navigate]);
+
+  // אם אין עדיין family_id, הצג טעינה
+  if (user && user.terms_accepted && !user.family_id) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center">
+          <div className="w-16 h-16 border-4 border-violet-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <p className="text-gray-600">מעביר אותך ליצירת משפחה...</p>
+        </div>
+      </div>
+    );
+  }
 
   const { data: allVouchers, isLoading } = useQuery({
     queryKey: ['vouchers', user?.family_id],
