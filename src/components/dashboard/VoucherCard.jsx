@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Eye, Trash2, Calendar, Tag, ExternalLink, UtensilsCrossed, Pill, PartyPopper, Fuel, Gift, Shirt, Palmtree, Banknote, Tag as TagIcon } from "lucide-react";
+import { Eye, Trash2, Calendar, Tag, ExternalLink, Pencil, UtensilsCrossed, Pill, PartyPopper, Fuel, Gift, Shirt, Palmtree, Banknote, Tag as TagIcon } from "lucide-react";
 import { format, differenceInDays } from "date-fns";
 import { he } from "date-fns/locale";
 import { Link } from "react-router-dom";
@@ -111,11 +111,18 @@ export default function VoucherCard({ voucher, viewMode, onDelete, canEdit = tru
                   </a>
                 )}
                 {canEdit && (
-                  <Link to={createPageUrl(`VoucherDetails?id=${voucher.id}`)}>
-                    <Button size="icon" variant="outline" className="hover:bg-violet-50 border-2">
-                      <Eye className="w-4 h-4" />
-                    </Button>
-                  </Link>
+                  <>
+                    <Link to={createPageUrl(`VoucherDetails?id=${voucher.id}`)}>
+                      <Button size="icon" variant="outline" className="hover:bg-violet-50 border-2">
+                        <Eye className="w-4 h-4" />
+                      </Button>
+                    </Link>
+                    <Link to={createPageUrl(`VoucherDetails?id=${voucher.id}`)}>
+                      <Button size="icon" variant="outline" className="hover:bg-blue-50 border-2 text-blue-600">
+                        <Pencil className="w-4 h-4" />
+                      </Button>
+                    </Link>
+                  </>
                 )}
                 {onDelete && (
                   <Button
@@ -244,12 +251,20 @@ export default function VoucherCard({ voucher, viewMode, onDelete, canEdit = tru
               </a>
             )}
             {canEdit && (
-              <Link to={createPageUrl(`VoucherDetails?id=${voucher.id}`)} className="flex-1">
-                <Button variant="outline" className="w-full hover:bg-violet-50 border-2" size="sm">
-                  <Eye className="w-4 h-4 ml-2" />
-                  צפה
-                </Button>
-              </Link>
+              <>
+                <Link to={createPageUrl(`VoucherDetails?id=${voucher.id}`)} className="flex-1">
+                  <Button variant="outline" className="w-full hover:bg-violet-50 border-2" size="sm">
+                    <Eye className="w-4 h-4 ml-2" />
+                    צפה
+                  </Button>
+                </Link>
+                <Link to={createPageUrl(`VoucherDetails?id=${voucher.id}`)} className="flex-1">
+                  <Button variant="outline" className="w-full hover:bg-blue-50 border-2 text-blue-600" size="sm">
+                    <Pencil className="w-4 h-4 ml-2" />
+                    ערוך
+                  </Button>
+                </Link>
+              </>
             )}
             {onDelete && (
               <Button
