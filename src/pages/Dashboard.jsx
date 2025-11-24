@@ -34,7 +34,7 @@ export default function Dashboard() {
   const hasInitializedRef = useRef(false);
   const debounceTimerRef = useRef(null);
 
-  const { data: user, refetch: refetchUser } = useQuery({
+  const { data: user } = useQuery({
     queryKey: ['user'],
     queryFn: async () => {
       const userData = await base44.auth.me();
@@ -45,7 +45,10 @@ export default function Dashboard() {
       });
       return userData;
     },
-    initialData: null,
+    refetchInterval: (data) => {
+      // רענן כל שנייה אם אין family_id עדיין
+      return data?.family_id ? false : 1000;
+    },
   });
 
   useEffect(() => {
@@ -114,53 +117,61 @@ export default function Dashboard() {
 
   useEffect(() => {
     const initializeFamily = async () => {
-      if (hasInitializedRef.current) return;
-      if (!user) return;
-      
-      if (user.family_id) {
-        console.log('✅ User has family_id:', user.family_id);
-        hasInitializedRef.current = true;
+      // אם כבר יש family_id, לא צריך לעשות כלום
+      if (!user || user.family_id) {
+        if (user?.family_id) {
+          console.log('✅ User has family_id:', user.family_id);
+        }
         return;
       }
       
+      // אם אין אישור תנאים, המתן
       if (!user.terms_accepted) {
         console.log('⏸️ Waiting for terms');
         return;
       }
 
-      console.log('🚀 Initializing family...');
+      // אם כבר ניסינו, לא נסה שוב
+      if (hasInitializedRef.current) {
+        console.log('⏭️ Already tried initialization');
+        return;
+      }
+
+      console.log('🚀 Starting family initialization...');
       hasInitializedRef.current = true;
 
       try {
+        // בדוק האם יש הזמנה ממתינה
+        console.log('🔍 Checking for invitations...');
         const invitations = await base44.entities.FamilyInvitation.filter({
           invited_email: user.email,
           status: 'pending'
         });
 
-        console.log('📧 Invitations:', invitations.length);
+        console.log(`📧 Found ${invitations.length} invitations`);
 
         if (invitations.length > 0) {
           const invitation = invitations[0];
-          console.log('✉️ Joining family:', invitation.family_id);
+          console.log('✉️ Accepting invitation to family:', invitation.family_id);
           
+          // עדכן את ההזמנה למצב "accepted"
           await base44.entities.FamilyInvitation.update(invitation.id, { status: 'accepted' });
           
+          // הצטרף למשפחה
           const roleToAssign = invitation.invited_role || 'member';
           await base44.auth.updateMe({
             family_id: invitation.family_id,
             family_role: roleToAssign,
           });
           
-          console.log('✅ Joined family with role:', roleToAssign);
-          
-          await new Promise(resolve => setTimeout(resolve, 1000));
-          await refetchUser();
-          
-          toast.success('הצטרפת למשפחה!');
+          console.log('✅ Successfully joined family with role:', roleToAssign);
+          queryClient.invalidateQueries({ queryKey: ['user'] });
+          toast.success('הצטרפת למשפחה בהצלחה!');
           return;
         }
 
-        console.log('🏠 Creating new family');
+        // אין הזמנות - צור משפחה חדשה
+        console.log('🏠 No invitations found, creating new family...');
         const familyName = `המשפחה של ${user.custom_name || user.full_name || 'משתמש'}`;
         
         const family = await base44.entities.FamilyGroup.create({
@@ -169,28 +180,26 @@ export default function Dashboard() {
           invite_code: Math.random().toString(36).substring(2, 10).toUpperCase(),
         });
         
-        console.log('✅ Family created:', family.id);
+        console.log('✅ Family created successfully:', family.id);
 
+        // הגדר את המשתמש כבעלים
         await base44.auth.updateMe({
           family_id: family.id,
           family_role: 'owner',
         });
         
-        console.log('✅ Set as owner');
-        
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        await refetchUser();
-        
-        toast.success("משפחה נוצרה!");
+        console.log('✅ User set as owner');
+        queryClient.invalidateQueries({ queryKey: ['user'] });
+        toast.success("המשפחה נוצרה בהצלחה!");
       } catch (error) {
-        console.error("❌ Error:", error);
-        hasInitializedRef.current = false;
-        toast.error(`שגיאה: ${error.message}`);
+        console.error("❌ Family initialization error:", error);
+        hasInitializedRef.current = false; // אפשר לנסות שוב
+        toast.error(`שגיאה ביצירת משפחה: ${error.message}`);
       }
     };
 
     initializeFamily();
-  }, [user?.email, user?.family_id, user?.terms_accepted, refetchUser]);
+  }, [user, queryClient]);
 
   const { data: allVouchers, isLoading } = useQuery({
     queryKey: ['vouchers', user?.family_id],
@@ -313,15 +322,22 @@ export default function Dashboard() {
   if (!user.family_id && user.terms_accepted) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <div className="text-center">
+        <div className="text-center max-w-md mx-auto px-4">
           <div className="w-16 h-16 border-4 border-violet-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-gray-600">מקים את המשפחה שלך...</p>
+          <p className="text-gray-600 text-lg mb-2">מקים את המשפחה שלך...</p>
+          <p className="text-sm text-gray-500">זה אמור לקחת רק שנייה</p>
+          <Button
+            onClick={() => {
+              hasInitializedRef.current = false;
+              queryClient.invalidateQueries({ queryKey: ['user'] });
+              toast.info('מנסה שוב...');
+            }}
+            variant="outline"
+            className="mt-4"
+          >
+            נסה שוב
+          </Button>
         </div>
-        <TermsDialog
-          open={showTerms}
-          onAccept={() => acceptTermsMutation.mutate()}
-          onDecline={handleTermsDecline}
-        />
       </div>
     );
   }
