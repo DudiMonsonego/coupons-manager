@@ -29,6 +29,13 @@ export default function Family() {
     queryFn: () => base44.auth.me(),
   });
 
+  // נווט לדף יצירת משפחה אם אין family_id
+  useEffect(() => {
+    if (user && user.terms_accepted && !user.family_id) {
+      navigate(createPageUrl("CreateFamily"), { replace: true });
+    }
+  }, [user, navigate]);
+
   const { data: familyGroup } = useQuery({
     queryKey: ['family', user?.family_id],
     queryFn: async () => {
@@ -122,21 +129,15 @@ export default function Family() {
     );
   }
 
-  // נווט לדף יצירת משפחה אם אין family_id
-  React.useEffect(() => {
-    if (user && user.terms_accepted && !user.family_id) {
-      navigate(createPageUrl("CreateFamily"));
-    }
-  }, [user?.family_id, user?.terms_accepted, navigate]);
+  // אם אין family_id - לא מציגים כלום, הניווט יקרה ב-useEffect
+  if (!user.family_id) {
+    return null;
+  }
 
-  // אם אין עדיין family_id, הצג טעינה
-  if (!user.family_id || !familyGroup) {
+  if (!familyGroup) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <div className="text-center">
-          <div className="w-16 h-16 border-4 border-sky-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-gray-600">מעביר אותך ליצירת משפחה...</p>
-        </div>
+        <div className="w-16 h-16 border-4 border-sky-500 border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
