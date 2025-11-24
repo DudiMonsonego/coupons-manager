@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { Plus, Grid3x3, List, Search, ChevronLeft, ChevronRight } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -16,6 +16,7 @@ import TermsDialog from "../components/auth/TermsDialog";
 import PinDialog from "../components/auth/PinDialog";
 
 export default function Dashboard() {
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -31,7 +32,6 @@ export default function Dashboard() {
   const [showTerms, setShowTerms] = useState(false);
   const [showPin, setShowPin] = useState(false);
   const [pinVerified, setPinVerified] = useState(false);
-  const hasInitializedRef = useRef(false);
   const debounceTimerRef = useRef(null);
 
   const { data: user } = useQuery({
@@ -111,94 +111,12 @@ export default function Dashboard() {
     }
   };
 
-  useEffect(() => {
-    const initializeFamily = async () => {
-      if (!user) return;
-      
-      // אם כבר יש family_id - סיימנו
-      if (user.family_id) {
-        console.log('✅ User already has family_id:', user.family_id);
-        hasInitializedRef.current = true;
-        return;
-      }
-      
-      // אם אין אישור תנאים - לא ממשיכים
-      if (!user.terms_accepted) {
-        console.log('⏸️ Waiting for terms acceptance');
-        return;
-      }
-
-      // אם כבר ניסינו - לא ננסה שוב (למנוע לופים)
-      if (hasInitializedRef.current) {
-        console.log('⏭️ Already attempted initialization');
-        return;
-      }
-
-      console.log('🚀 Starting family initialization for:', user.email);
-      hasInitializedRef.current = true;
-
-      try {
-        // שלב 1: בדוק הזמנות
-        console.log('🔍 Step 1: Checking for pending invitations...');
-        const invitations = await base44.entities.FamilyInvitation.filter({
-          invited_email: user.email,
-          status: 'pending'
-        });
-
-        if (invitations.length > 0) {
-          const invitation = invitations[0];
-          console.log('✉️ Step 2: Found invitation, joining family:', invitation.family_id);
-          
-          await base44.entities.FamilyInvitation.update(invitation.id, { status: 'accepted' });
-          
-          const role = invitation.invited_role || 'member';
-          console.log('👤 Step 3: Updating user with family_id and role:', role);
-          
-          await base44.auth.updateMe({
-            family_id: invitation.family_id,
-            family_role: role,
-          });
-          
-          console.log('✅ Successfully joined family!');
-          await queryClient.invalidateQueries({ queryKey: ['user'] });
-          toast.success('הצטרפת למשפחה!');
-          return;
-        }
-
-        // שלב 2: צור משפחה חדשה
-        console.log('🏠 Step 2: No invitations, creating new family...');
-        const familyName = `המשפחה של ${user.custom_name || user.full_name || 'משתמש'}`;
-        
-        console.log('📝 Step 3: Creating FamilyGroup entity...');
-        const family = await base44.entities.FamilyGroup.create({
-          family_name: familyName,
-          created_by: user.email,
-          invite_code: Math.random().toString(36).substring(2, 10).toUpperCase(),
-        });
-        
-        console.log('✅ Family created with ID:', family.id);
-        console.log('👤 Step 4: Setting user as owner...');
-
-        await base44.auth.updateMe({
-          family_id: family.id,
-          family_role: 'owner',
-        });
-        
-        console.log('✅ User updated successfully!');
-        await queryClient.invalidateQueries({ queryKey: ['user'] });
-        toast.success("המשפחה נוצרה בהצלחה!");
-        
-      } catch (error) {
-        console.error("❌ ERROR during family initialization:");
-        console.error("Error message:", error.message);
-        console.error("Error details:", error);
-        hasInitializedRef.current = false;
-        toast.error(`שגיאה: ${error.message || 'לא ניתן ליצור משפחה'}`);
-      }
-    };
-
-    initializeFamily();
-  }, [user?.email, user?.family_id, user?.terms_accepted, queryClient]);
+  // נווט לדף יצירת משפחה אם אין family_id
+  React.useEffect(() => {
+    if (user && user.terms_accepted && !user.family_id) {
+      navigate(createPageUrl("CreateFamily"));
+    }
+  }, [user?.family_id, user?.terms_accepted, navigate]);
 
   const { data: allVouchers, isLoading } = useQuery({
     queryKey: ['vouchers', user?.family_id],
@@ -318,28 +236,7 @@ export default function Dashboard() {
     );
   }
 
-  if (!user.family_id && user.terms_accepted) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="text-center max-w-md mx-auto px-4">
-          <div className="w-16 h-16 border-4 border-violet-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-gray-600 text-lg mb-2">מקים את המשפחה שלך...</p>
-          <p className="text-sm text-gray-500">זה אמור לקחת רק שנייה</p>
-          <Button
-            onClick={() => {
-              hasInitializedRef.current = false;
-              queryClient.invalidateQueries({ queryKey: ['user'] });
-              toast.info('מנסה שוב...');
-            }}
-            variant="outline"
-            className="mt-4"
-          >
-            נסה שוב
-          </Button>
-        </div>
-      </div>
-    );
-  }
+
 
   if (showTerms) {
     return (

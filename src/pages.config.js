@@ -5,6 +5,7 @@ import Settings from './pages/Settings';
 import Archive from './pages/Archive';
 import Family from './pages/Family';
 import Admin from './pages/Admin';
+import CreateFamily from './pages/CreateFamily';
 import __Layout from './Layout.jsx';
 
 
@@ -16,6 +17,7 @@ export const PAGES = {
     "Archive": Archive,
     "Family": Family,
     "Admin": Admin,
+    "CreateFamily": CreateFamily,
 }
 
 export const pagesConfig = {
