@@ -13,10 +13,9 @@ import ManualForm from "../components/voucher/ManualForm";
 export default function AddVoucher() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const hasInitializedRef = useRef(false);
 
   // --- Fetch user info ---
-  const { data: user, refetch: refetchUser } = useQuery({
+  const { data: user } = useQuery({
     queryKey: ["user"],
     queryFn: async () => {
       const userData = await base44.auth.me();
@@ -25,55 +24,7 @@ export default function AddVoucher() {
     initialData: null,
   });
 
-  // --- Initialize family if needed ---
-  useEffect(() => {
-    const initializeFamily = async () => {
-      if (hasInitializedRef.current || !user || user.family_id || !user.terms_accepted)
-        return;
 
-      hasInitializedRef.current = true;
-      try {
-        const invitations = await base44.entities.FamilyInvitation.filter({
-          invited_email: user.email,
-          status: "pending",
-        });
-
-        if (invitations.length > 0) {
-          const invitation = invitations[0];
-          await base44.entities.FamilyInvitation.update(invitation.id, {
-            status: "accepted",
-          });
-          await base44.auth.updateMe({
-            family_id: invitation.family_id,
-            family_role: invitation.invited_role || "member",
-          });
-          await refetchUser();
-          toast.success("הצטרפת למשפחה!");
-          return;
-        }
-
-        const familyName = `המשפחה של ${user.custom_name || user.full_name || "משתמש"}`;
-        const family = await base44.entities.FamilyGroup.create({
-          family_name: familyName,
-          created_by: user.email,
-          invite_code: Math.random().toString(36).substring(2, 10).toUpperCase(),
-        });
-
-        await base44.auth.updateMe({
-          family_id: family.id,
-          family_role: "owner",
-        });
-
-        await refetchUser();
-        toast.success("משפחה נוצרה!");
-      } catch (error) {
-        hasInitializedRef.current = false;
-        toast.error(`שגיאה: ${error.message}`);
-      }
-    };
-
-    initializeFamily();
-  }, [user?.email, user?.family_id, user?.terms_accepted, refetchUser]);
 
   // --- Mutation to create voucher ---
   const createVoucherMutation = useMutation({
@@ -130,16 +81,24 @@ export default function AddVoucher() {
     await createVoucherMutation.mutateAsync(dataToSave);
   };
 
-  // --- Loading / initializing state ---
-  if (!user || (!user.family_id && user.terms_accepted)) {
+  // נווט לדף יצירת משפחה אם אין family_id
+  React.useEffect(() => {
+    if (user && user.terms_accepted && !user.family_id) {
+      navigate(createPageUrl("CreateFamily"));
+    }
+  }, [user?.family_id, user?.terms_accepted, navigate]);
+
+  // --- Loading state ---
+  if (!user) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <div className="text-center">
-          <div className="w-16 h-16 border-4 border-violet-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-gray-600">מקים משפחה...</p>
-        </div>
+        <div className="w-16 h-16 border-4 border-violet-500 border-t-transparent rounded-full animate-spin" />
       </div>
     );
+  }
+
+  if (!user.family_id) {
+    return null; // הניווט כבר מתרחש ב-useEffect
   }
 
   const canAddVoucher =
