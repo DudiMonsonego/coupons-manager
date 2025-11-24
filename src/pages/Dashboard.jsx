@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useRef } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -193,42 +192,87 @@ export default function Dashboard() {
     initializeFamily();
   }, [user?.email, user?.family_id, user?.terms_accepted, refetchUser]);
 
-  const { data: voucherData, isLoading } = useQuery({
-    queryKey: ['vouchers', user?.family_id, currentPage, debouncedSearch, filters],
+  const { data: allVouchers, isLoading } = useQuery({
+    queryKey: ['vouchers', user?.family_id],
     queryFn: async () => {
       console.log('📊 Fetching vouchers for family:', user?.family_id);
-      return await base44.functions.filterVouchers({
+      const vouchers = await base44.entities.Voucher.filter({
         family_id: user?.family_id,
-        search: debouncedSearch,
-        category: filters.category,
-        status: filters.status,
-        minValue: filters.minValue,
-        maxValue: filters.maxValue,
-        expiryDays: filters.expiryDays,
-        page: currentPage,
-        limit: 12
+        is_archived: false
       });
+      console.log('✅ Vouchers loaded:', vouchers.length);
+      return vouchers;
     },
-    initialData: { vouchers: [], pagination: { page: 1, limit: 12, total: 0, totalPages: 0, hasNext: false, hasPrev: false } },
+    initialData: [],
     enabled: !!user?.family_id && (!user?.require_pin || pinVerified),
-    keepPreviousData: true,
   });
 
-  const { data: allVouchersData } = useQuery({
-    queryKey: ['all-vouchers', user?.family_id],
-    queryFn: async () => {
-      return await base44.functions.filterVouchers({
-        family_id: user?.family_id,
-        search: '',
-        category: 'all',
-        status: 'all',
-        page: 1,
-        limit: 1000
-      });
-    },
-    initialData: { vouchers: [] },
-    enabled: !!user?.family_id && (!user?.require_pin || pinVerified),
-  });
+  // Filter vouchers based on search and filters
+  const filteredVouchers = React.useMemo(() => {
+    let result = [...allVouchers];
+    
+    // Search filter
+    if (debouncedSearch) {
+      const search = debouncedSearch.toLowerCase();
+      result = result.filter(v => 
+        v.name?.toLowerCase().includes(search) ||
+        v.code?.toLowerCase().includes(search) ||
+        v.notes?.toLowerCase().includes(search) ||
+        v.tag?.toLowerCase().includes(search)
+      );
+    }
+    
+    // Category filter
+    if (filters.category !== 'all') {
+      result = result.filter(v => v.category === filters.category);
+    }
+    
+    // Status filter
+    if (filters.status !== 'all') {
+      result = result.filter(v => v.status === filters.status);
+    }
+    
+    // Value filters
+    if (filters.minValue) {
+      result = result.filter(v => v.value_numeric >= parseFloat(filters.minValue));
+    }
+    if (filters.maxValue) {
+      result = result.filter(v => v.value_numeric <= parseFloat(filters.maxValue));
+    }
+    
+    // Expiry days filter
+    if (filters.expiryDays) {
+      const daysMs = parseInt(filters.expiryDays) * 24 * 60 * 60 * 1000;
+      const futureDate = new Date(Date.now() + daysMs);
+      result = result.filter(v => new Date(v.expiry_date) <= futureDate);
+    }
+    
+    return result;
+  }, [allVouchers, debouncedSearch, filters]);
+
+  // Pagination
+  const voucherData = React.useMemo(() => {
+    const limit = 12;
+    const total = filteredVouchers.length;
+    const totalPages = Math.ceil(total / limit);
+    const start = (currentPage - 1) * limit;
+    const end = start + limit;
+    const vouchers = filteredVouchers.slice(start, end);
+    
+    return {
+      vouchers,
+      pagination: {
+        page: currentPage,
+        limit,
+        total,
+        totalPages,
+        hasNext: currentPage < totalPages,
+        hasPrev: currentPage > 1
+      }
+    };
+  }, [filteredVouchers, currentPage]);
+
+  const allVouchersData = { vouchers: allVouchers };
 
   const archiveVoucherMutation = useMutation({
     mutationFn: (id) => base44.entities.Voucher.update(id, { is_archived: true }),
