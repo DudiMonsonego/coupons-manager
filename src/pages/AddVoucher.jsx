@@ -78,7 +78,9 @@ export default function AddVoucher() {
   // --- Mutation to create voucher ---
   const createVoucherMutation = useMutation({
     mutationFn: async (data) => {
+      console.log("📤 Submitting voucher:", data);
       const result = await base44.entities.Voucher.create(data);
+      console.log("✅ Voucher created:", result);
       return result;
     },
     onSuccess: () => {
@@ -88,6 +90,7 @@ export default function AddVoucher() {
       navigate(createPageUrl("Dashboard"));
     },
     onError: (error) => {
+      console.error("❌ Error creating voucher:", error);
       toast.error(`שגיאה: ${error.message}`);
     },
   });
@@ -104,26 +107,21 @@ export default function AddVoucher() {
       return;
     }
 
-    // --- Calculate remaining and status ---
-    let remaining = null;
+    // Calculate status based on remaining amount
     let status = "unused";
-
-    if (voucherData.value_numeric !== null && voucherData.value_numeric !== undefined) {
-      remaining = voucherData.is_partial
-        ? (voucherData.value_numeric || 0) - (voucherData.used_amount || 0)
-        : voucherData.value_numeric;
-
-      status =
-        remaining === 0
-          ? "fully_used"
-          : voucherData.used_amount > 0
-          ? "partially_used"
-          : "unused";
+    if (voucherData.value_numeric !== null && voucherData.value_numeric !== undefined && !isNaN(voucherData.value_numeric)) {
+      const remaining = voucherData.remaining_amount;
+      if (remaining !== null && remaining !== undefined && !isNaN(remaining)) {
+        if (remaining === 0) {
+          status = "fully_used";
+        } else if (voucherData.used_amount > 0) {
+          status = "partially_used";
+        }
+      }
     }
 
     const dataToSave = {
       ...voucherData,
-      remaining_amount: remaining,
       status,
       family_id: user.family_id,
       created_by: user.email,
