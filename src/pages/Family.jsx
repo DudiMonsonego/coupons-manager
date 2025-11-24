@@ -48,14 +48,15 @@ export default function Family() {
     enabled: !!user?.family_id,
   });
 
-  // 4. שליפת חברים
+  // 4. שליפת חברים - תוקן לשימוש ב-filter!
   const { data: familyMembers, isLoading: isMembersLoading } = useQuery({
     queryKey: ['family-members', user?.family_id],
     queryFn: async () => {
       if (!user?.family_id) return [];
       try {
-         const users = await base44.entities.User.list();
-         return users.filter(u => u.family_id === user.family_id);
+        // ⭐ התיקון: במקום list וסינון מקומי, משתמשים ב-filter לשליפה ישירה מה-DB
+         const members = await base44.entities.User.filter({ family_id: user.family_id });
+         return members;
       } catch (e) {
          console.error("Error fetching members", e);
          return [];
@@ -81,7 +82,6 @@ export default function Family() {
       // 2. קריאה לפונקציית השרת (Backend)
       try {
         await base44.functions.sendFamilyInvitationEmail({ 
-          // ⭐⭐ שינוי כאן: שולח את האימייל במקום ה-ID (כדי להתאים לתיקון ב-Backend) ⭐⭐
           invited_email: newInvite.invited_email  
         });
       } catch (emailError) {
@@ -104,8 +104,9 @@ export default function Family() {
 
   const changeMemberRoleMutation = useMutation({
     mutationFn: async ({ memberEmail, newRole }) => {
-      const members = await base44.entities.User.list(); 
-      const member = members.find(m => m.email === memberEmail && m.family_id === user.family_id);
+      // ⭐ שימוש ב-filter כדי למצוא את המשתמש בצורה מדויקת 
+      const members = await base44.entities.User.filter({ email: memberEmail, family_id: user.family_id }); 
+      const member = members.length > 0 ? members[0] : null;
 
       if (member) {
         if (member.family_role === 'owner' && newRole !== 'owner') {
