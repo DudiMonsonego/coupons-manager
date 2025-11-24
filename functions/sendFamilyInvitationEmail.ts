@@ -2,19 +2,18 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.4';
 
 Deno.serve(async (req) => {
   try {
-    // 1. אתחול הקליינט
     const base44 = createClientFromRequest(req);
 
-    // 2. קבלת ה-ID מהבקשה
-    const { invitation_id } = await req.json();
+    // קבלת כתובת המייל מה-Body במקום ה-ID
+    const { invited_email } = await req.json();
 
-    if (!invitation_id) {
-      return Response.json({ error: 'Missing invitation_id' }, { status: 400 });
+    if (!invited_email) {
+      return Response.json({ error: 'Missing invited_email' }, { status: 400 });
     }
 
-    // 3. שליפת ההזמנה (עם הרשאות אדמין - asServiceRole)
+    // 1. שליפת רשומת ההזמנה באמצעות המייל
     const invitations = await base44.asServiceRole.entities.FamilyInvitation.filter({
-      id: invitation_id
+      invited_email: invited_email // החיפוש מתבצע לפי המייל
     });
 
     if (invitations.length === 0) {
@@ -23,37 +22,54 @@ Deno.serve(async (req) => {
 
     const invitation = invitations[0];
 
-    // 4. שליפת שם המשפחה
+    // 2. שליפת פרטי המשפחה (כדי לקבל את השם)
     const families = await base44.asServiceRole.entities.FamilyGroup.filter({
       id: invitation.family_id
     });
+
+    const familyGroup = families[0];
+
+    // 3. יצירת גוף המייל
+    const roleMap = {
+      'admin': 'מנהל',
+      'editor': 'עורך',
+      'viewer': 'צופה',
+      'member': 'חבר' // הוספתי member לוודאות
+    };
+    const roleText = roleMap[invitation.invited_role] || 'חבר';
     
-    const familyName = families.length > 0 ? families[0].family_name : "המשפחה";
+    const subject = `הוזמנת להצטרף למשפחה "${familyGroup.family_name}"`;
+    const body = `
+שלום,
 
-    // 5. המרת תפקיד לעברית
-    const roleMap = { admin: 'מנהל', editor: 'עורך', viewer: 'צופה' };
-    const hebrewRole = roleMap[invitation.invited_role] || 'חבר';
+הוזמנת להצטרף לקבוצה המשפחתית "${familyGroup.family_name}" באפליקציה.
+תפקידך במשפחה: ${roleText}
 
-    // 6. שליחת האימייל
+כדי להצטרף:
+1. המייל איתו עליך להתחבר הוא: ${invitation.invited_email}
+
+בברכה,
+צוות ניהול שוברים
+    `;
+
+    // 4. שליחת המייל באמצעות השירות המובנה של Base44
     await base44.asServiceRole.integrations.Core.SendEmail({
       to: invitation.invited_email,
-      subject: `הוזמנת להצטרף למשפחה "${familyName}"`,
-      body: `
-        <div dir="rtl" style="font-family: Arial, sans-serif; text-align: right;">
-          <h2>שלום!</h2>
-          <p>הוזמנת להצטרף לקבוצה המשפחתית <strong>"${familyName}"</strong>.</p>
-          <p>הוזמנת על ידי: ${invitation.invited_by}</p>
-          <p>תפקידך: <strong>${hebrewRole}</strong></p>
-          <hr/>
-          <p>כדי להצטרף, התחבר לאפליקציה עם המייל: ${invitation.invited_email}</p>
-        </div>
-      `
+      subject: subject,
+      body: body,
+      // כדאי להוסיף כתובת שולח מוגדרת אם Base44 דורש: from: 'noreply@yourdomain.com'
     });
 
-    return Response.json({ success: true });
+    // 5. עדכון סטטוס ההזמנה ל-Sent באמצעות ה-ID שקיבלנו מהשליפה
+    await base44.asServiceRole.entities.FamilyInvitation.update(invitation.id, {
+      status: 'sent', // עדכון הסטטוס מ-pending ל-sent
+    });
+
+    return Response.json({ status: 'ok', message: 'Email sent successfully' });
 
   } catch (error) {
-    console.error("Error sending email:", error);
-    return Response.json({ error: error.message }, { status: 500 });
+    console.error("שגיאה בפונקציה sendFamilyInvitationEmail:", error.message);
+    // החזרת שגיאה ברורה במקרה של כשל
+    return Response.json({ error: error.message || "Internal Server Error" }, { status: 500 });
   }
 });
