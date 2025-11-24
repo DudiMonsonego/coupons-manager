@@ -128,30 +128,49 @@ export default function ManualForm({ onSubmit, isLoading, initialData, user }) {
   const handleSubmit = (e) => {
     e.preventDefault();
     
+    // Extract numeric value from text or use value_numeric if provided
     let valueNumeric = null;
-    if (formData.value) {
+    if (formData.value_numeric) {
+      valueNumeric = parseFloat(formData.value_numeric);
+    } else if (formData.value) {
       const numericMatch = formData.value.match(/\d+(\.\d+)?/);
       if (numericMatch) {
         valueNumeric = parseFloat(numericMatch[0]);
       }
     }
     
-    const finalValueNumeric = formData.value_numeric ? parseFloat(formData.value_numeric) : valueNumeric;
-    
+    // Calculate remaining amount if value is numeric
     let remaining = null;
-    if (finalValueNumeric !== null) {
+    if (valueNumeric !== null && !isNaN(valueNumeric)) {
       remaining = formData.is_partial 
-        ? finalValueNumeric - (formData.used_amount ? parseFloat(formData.used_amount) : 0)
-        : finalValueNumeric;
+        ? valueNumeric - (formData.used_amount ? parseFloat(formData.used_amount) : 0)
+        : valueNumeric;
     }
     
-    onSubmit({
-      ...formData,
-      value_numeric: finalValueNumeric,
-      remaining_amount: remaining,
-      cost: formData.cost ? parseFloat(formData.cost) : undefined,
-      used_amount: formData.is_partial && formData.used_amount ? parseFloat(formData.used_amount) : 0,
-    });
+    // Prepare data for submission
+    const dataToSubmit = {
+      name: formData.name,
+      category: formData.category,
+      expiry_date: formData.expiry_date,
+    };
+    
+    // Add optional fields only if they have values
+    if (formData.value) dataToSubmit.value = formData.value;
+    if (valueNumeric !== null && !isNaN(valueNumeric)) dataToSubmit.value_numeric = valueNumeric;
+    if (remaining !== null && !isNaN(remaining)) dataToSubmit.remaining_amount = remaining;
+    if (formData.cost) dataToSubmit.cost = parseFloat(formData.cost);
+    if (formData.tag) dataToSubmit.tag = formData.tag;
+    if (formData.code) dataToSubmit.code = formData.code;
+    if (formData.link) dataToSubmit.link = formData.link;
+    if (formData.notes) dataToSubmit.notes = formData.notes;
+    if (formData.image_url) dataToSubmit.image_url = formData.image_url;
+    if (formData.sms_image_url) dataToSubmit.sms_image_url = formData.sms_image_url;
+    if (formData.brand_logo_url) dataToSubmit.brand_logo_url = formData.brand_logo_url;
+    
+    dataToSubmit.is_partial = formData.is_partial || false;
+    dataToSubmit.used_amount = formData.is_partial && formData.used_amount ? parseFloat(formData.used_amount) : 0;
+    
+    onSubmit(dataToSubmit);
   };
 
   const CategoryIcon = categoryConfig[formData.category]?.icon || Tag;
