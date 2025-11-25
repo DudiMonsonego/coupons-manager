@@ -90,7 +90,7 @@ export default function VoucherCard({ voucher, viewMode, onDelete, canEdit = tru
                     </Badge>
                   }
                   {isExpiringSoon &&
-                  <Badge className="bg-red-100 text-red-700 border-red-300 text-xs">פוקע בקרוב!</Badge>
+                  <Badge className="bg-red-100 text-red-700 border-red-300 text-xs">פג בקרוב</Badge>
                   }
                 </div>
               </div>
@@ -170,7 +170,7 @@ export default function VoucherCard({ voucher, viewMode, onDelete, canEdit = tru
                       {statusNames[voucher.status]}
                     </Badge>
                     {isExpiringSoon &&
-                    <Badge className="bg-red-100 text-red-700 border-red-300 text-xs px-2 py-0.5">פוקע!</Badge>
+                    <Badge className="bg-red-100 text-red-700 border-red-300 text-xs px-2 py-0.5">פג בקרוב</Badge>
                     }
                     <span className="text-gray-500 text-xs flex items-center gap-1">
                       <Calendar className="w-3 h-3" />
@@ -262,7 +262,7 @@ export default function VoucherCard({ voucher, viewMode, onDelete, canEdit = tru
           }
           {isExpiringSoon &&
           <Badge className="absolute top-3 left-3 bg-red-100 text-red-700 border-red-300">
-              פוקע בקרוב!
+              פג בקרוב
             </Badge>
           }
         </div>

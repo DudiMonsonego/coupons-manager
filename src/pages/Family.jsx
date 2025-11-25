@@ -380,6 +380,12 @@ export default function Family() {
           </div>
         </CardContent>
       </Card>
+
+      <MemberProfileDialog
+        member={selectedMember}
+        open={!!selectedMember}
+        onClose={() => setSelectedMember(null)}
+      />
     </div>
   );
 }
