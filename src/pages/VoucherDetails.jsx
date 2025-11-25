@@ -212,7 +212,7 @@ export default function VoucherDetails() {
           onClick={() => navigate(createPageUrl("Dashboard"))}
           className="gap-2 text-gray-600 hover:bg-gray-100"
         >
-          חזור ללוח המחוונים
+          חזור לדשבורד
           <ArrowRight className="w-4 h-4" />
         </Button>
       </div>
