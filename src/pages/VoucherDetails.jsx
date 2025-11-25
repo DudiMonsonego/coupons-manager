@@ -14,8 +14,8 @@ import {
   ExternalLink,
   MessageSquare,
   Eye,
-  AlertCircle
-} from "lucide-react";
+  AlertCircle } from
+"lucide-react";
 import ManualForm from "../components/voucher/ManualForm";
 import { format, isPast } from "date-fns";
 import { he } from "date-fns/locale";
@@ -104,7 +104,7 @@ export default function VoucherDetails() {
 
   const archiveVoucherMutation = useMutation({
     mutationFn: () =>
-      base44.entities.Voucher.update(voucherId, { is_archived: true }),
+    base44.entities.Voucher.update(voucherId, { is_archived: true }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["vouchers"] });
       toast.info(`השובר "${voucher.name}" הועבר לארכיון`);
@@ -117,17 +117,17 @@ export default function VoucherDetails() {
     let updateData = { ...data };
 
     if (data.value_numeric !== null && data.value_numeric !== undefined) {
-      const remaining = data.is_partial
-        ? (data.value_numeric || 0) - (data.used_amount || 0)
-        : data.value_numeric;
+      const remaining = data.is_partial ?
+      (data.value_numeric || 0) - (data.used_amount || 0) :
+      data.value_numeric;
 
       updateData.remaining_amount = remaining;
       updateData.status =
-        remaining === 0
-          ? "fully_used"
-          : data.used_amount > 0
-          ? "partially_used"
-          : "unused";
+      remaining === 0 ?
+      "fully_used" :
+      data.used_amount > 0 ?
+      "partially_used" :
+      "unused";
     } else {
       updateData.remaining_amount = null;
       updateData.status = "unused";
@@ -140,8 +140,8 @@ export default function VoucherDetails() {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="w-16 h-16 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin" />
-      </div>
-    );
+      </div>);
+
   }
 
   if (!voucher) {
@@ -158,77 +158,77 @@ export default function VoucherDetails() {
             </p>
             <Button
               onClick={() => navigate(createPageUrl("Dashboard"))}
-              className="bg-indigo-600 hover:bg-indigo-700"
-            >
+              className="bg-indigo-600 hover:bg-indigo-700">
+              
               <ArrowRight className="w-5 h-5 ml-2" />
               חזור לדשבורד
             </Button>
           </CardContent>
         </Card>
-      </div>
-    );
+      </div>);
+
   }
 
   const displayValue =
-    voucher.value ||
-    (voucher.value_numeric !== null && voucher.value_numeric !== undefined
-      ? `₪${voucher.value_numeric.toLocaleString()}`
-      : "לא צוין");
+  voucher.value || (
+  voucher.value_numeric !== null && voucher.value_numeric !== undefined ?
+  `₪${voucher.value_numeric.toLocaleString()}` :
+  "לא צוין");
 
   const displayRemaining =
-    voucher.value_numeric !== null && voucher.value_numeric !== undefined
-      ? voucher.remaining_amount ?? voucher.value_numeric
-      : null;
+  voucher.value_numeric !== null && voucher.value_numeric !== undefined ?
+  voucher.remaining_amount ?? voucher.value_numeric :
+  null;
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-8 space-y-6">
       <div className="flex items-center justify-between" dir="rtl">
         <div className="flex gap-3">
-          {canEdit && (
-            <Button
-              onClick={() => setIsEditing(true)}
-              className="bg-indigo-600 hover:bg-indigo-700 gap-2"
-              disabled={finalStatus === "fully_used" || finalStatus === "expired"}
-            >
+          {canEdit &&
+          <Button
+            onClick={() => setIsEditing(true)}
+            className="bg-indigo-600 hover:bg-indigo-700 gap-2"
+            disabled={finalStatus === "fully_used" || finalStatus === "expired"}>
+            
               <Edit className="w-4 h-4" />
               ערוך שובר
             </Button>
-          )}
+          }
 
-          {canDelete && (
-            <Button
-              variant="outline"
-              onClick={() => archiveVoucherMutation.mutate()}
-              className="gap-2 border-gray-300 hover:bg-gray-50"
-            >
+          {canDelete &&
+          <Button
+            variant="outline"
+            onClick={() => archiveVoucherMutation.mutate()}
+            className="gap-2 border-gray-300 hover:bg-gray-50">
+            
               <Archive className="w-4 h-4 text-gray-600" />
               ארכיון
             </Button>
-          )}
+          }
         </div>
 
         <Button
           variant="ghost"
-          onClick={() => navigate(createPageUrl("Dashboard"))}
-          className="gap-2 text-gray-600 hover:bg-gray-100"
-        >
+          onClick={() => navigate(createPageUrl("Dashboard"))} className="text-gray-600 px-1 py-2 text-sm font-medium rounded-md inline-flex items-center justify-center whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 hover:text-accent-foreground h-9 gap-2 hover:bg-gray-100">
+
+          
           חזור לדשבורד
           <ArrowRight className="w-4 h-4" />
         </Button>
       </div>
 
       <Card className="border-2 border-gray-100 shadow-xl rounded-3xl overflow-hidden">
-        {(voucher.brand_logo_url || voucher.image_url) && (
-          <div className="relative h-48 sm:h-64 bg-gray-50 flex items-center justify-center p-4">
+        {(voucher.brand_logo_url || voucher.image_url) &&
+        <div className="relative h-48 sm:h-64 bg-gray-50 flex items-center justify-center p-4">
             <img
-              src={voucher.brand_logo_url || voucher.image_url}
-              alt={voucher.name}
-              className={`max-h-full max-w-full ${
-                voucher.brand_logo_url ? "object-contain" : "object-cover"
-              }`}
-            />
+            src={voucher.brand_logo_url || voucher.image_url}
+            alt={voucher.name}
+            className={`max-h-full max-w-full ${
+            voucher.brand_logo_url ? "object-contain" : "object-cover"}`
+            } />
+          
           </div>
-        )}
+        }
 
         <CardHeader className="bg-white border-b border-gray-100 p-6 md:p-8">
           <div className="flex items-start justify-between text-right">
@@ -242,22 +242,22 @@ export default function VoucherDetails() {
                   {categoryNames[voucher.category] || categoryNames.other}
                 </Badge>
 
-                {voucher.tag && (
-                  <Badge
-                    variant="outline"
-                    className="text-indigo-600 bg-indigo-50 border-indigo-300"
-                  >
+                {voucher.tag &&
+                <Badge
+                  variant="outline"
+                  className="text-indigo-600 bg-indigo-50 border-indigo-300">
+                  
                     {voucher.tag}
                   </Badge>
-                )}
+                }
               </div>
             </div>
 
             <Badge
               className={`text-lg px-4 py-2 font-semibold border-2 h-auto ${getStatusClasses(
                 finalStatus
-              )}`}
-            >
+              )}`}>
+              
               {statusNames[finalStatus]}
             </Badge>
           </div>
@@ -270,27 +270,27 @@ export default function VoucherDetails() {
               <p className="text-3xl font-bold text-gray-700">{displayValue}</p>
             </div>
 
-            {displayRemaining !== null && (
-              <div className="bg-green-50 rounded-2xl p-6 border-2 border-green-200 shadow-md text-right">
+            {displayRemaining !== null &&
+            <div className="bg-green-50 rounded-2xl p-6 border-2 border-green-200 shadow-md text-right">
                 <p className="text-sm text-gray-600 mb-2">יתרה נותרת</p>
                 <p className="text-3xl font-bold text-green-700">
                   ₪{displayRemaining.toLocaleString()}
                 </p>
               </div>
-            )}
+            }
 
-            {voucher.cost && (
-              <div className="bg-indigo-50 rounded-2xl p-6 border-2 border-indigo-200 shadow-sm text-right">
+            {voucher.cost &&
+            <div className="bg-indigo-50 rounded-2xl p-6 border-2 border-indigo-200 shadow-sm text-right">
                 <p className="text-sm text-gray-600 mb-2">עלות רכישה</p>
                 <p className="text-3xl font-bold text-indigo-700">
                   ₪{voucher.cost.toLocaleString()}
                 </p>
               </div>
-            )}
+            }
           </div>
 
-          {finalStatus === "expired" && (
-            <div className="bg-red-50 rounded-2xl p-6 border-2 border-red-300 flex items-center gap-4 text-right">
+          {finalStatus === "expired" &&
+          <div className="bg-red-50 rounded-2xl p-6 border-2 border-red-300 flex items-center gap-4 text-right">
               <AlertCircle className="w-8 h-8 text-red-600 flex-shrink-0" />
               <div>
                 <p className="text-xl font-bold text-red-700 mb-1">
@@ -302,10 +302,10 @@ export default function VoucherDetails() {
                 </p>
               </div>
             </div>
-          )}
+          }
 
-          {voucher.is_partial && voucher.value_numeric > 0 && (
-            <div className="bg-yellow-50 rounded-2xl p-6 border-2 border-yellow-200 text-right">
+          {voucher.is_partial && voucher.value_numeric > 0 &&
+          <div className="bg-yellow-50 rounded-2xl p-6 border-2 border-yellow-200 text-right">
               <div className="flex items-center justify-between mb-3">
                 <span className="text-lg font-medium text-gray-700">
                   ניצול השובר
@@ -317,61 +317,61 @@ export default function VoucherDetails() {
 
               <div className="w-full bg-yellow-200 rounded-full h-4">
                 <div
-                  className="bg-gradient-to-r from-yellow-500 to-orange-500 h-4 rounded-full"
-                  style={{
-                    width: `${(voucher.used_amount / voucher.value_numeric) * 100}%`
-                  }}
-                />
+                className="bg-gradient-to-r from-yellow-500 to-orange-500 h-4 rounded-full"
+                style={{
+                  width: `${voucher.used_amount / voucher.value_numeric * 100}%`
+                }} />
+              
               </div>
 
               <p className="text-sm text-gray-600 mt-2">
                 נוצל{" "}
                 {(
-                  (voucher.used_amount / voucher.value_numeric) *
-                  100
-                ).toFixed(0)}
+              voucher.used_amount / voucher.value_numeric *
+              100).
+              toFixed(0)}
                 % מהשובר.
               </p>
             </div>
-          )}
+          }
 
           <div className="grid md:grid-cols-2 gap-6 text-right pt-4 border-t border-gray-100">
             <div className="space-y-5">
               <DetailItem
                 label="תאריך תוקף"
-                value={format(expiryDate, "d MMMM yyyy", { locale: he })}
-              />
+                value={format(expiryDate, "d MMMM yyyy", { locale: he })} />
+              
 
-              {voucher.code && (
-                <DetailItem
-                  label="קוד קופון"
-                  value={
-                    <span className="text-lg font-mono font-bold bg-gray-100 p-2 rounded-lg inline-block">
+              {voucher.code &&
+              <DetailItem
+                label="קוד קופון"
+                value={
+                <span className="text-lg font-mono font-bold bg-gray-100 p-2 rounded-lg inline-block">
                       {voucher.code}
                     </span>
-                  }
-                />
-              )}
+                } />
 
-              {voucher.link && (
-                <DetailItem
-                  label="קישור"
-                  value={
-                    <a
-                      href={voucher.link}
-                      target="_blank"
-                      className="text-lg text-indigo-600 hover:text-indigo-700 hover:underline flex items-center gap-2"
-                    >
+              }
+
+              {voucher.link &&
+              <DetailItem
+                label="קישור"
+                value={
+                <a
+                  href={voucher.link}
+                  target="_blank"
+                  className="text-lg text-indigo-600 hover:text-indigo-700 hover:underline flex items-center gap-2">
+                  
                       פתח באתר <ExternalLink className="w-4 h-4" />
                     </a>
-                  }
-                />
-              )}
+                } />
+
+              }
             </div>
 
             <div className="space-y-5">
-              {voucher.notes && (
-                <div>
+              {voucher.notes &&
+              <div>
                   <p className="text-sm text-gray-500 mb-2">הערות</p>
                   <div className="bg-gray-50 rounded-lg p-4 border border-gray-200 shadow-inner">
                     <p className="text-gray-700 whitespace-pre-wrap">
@@ -379,10 +379,10 @@ export default function VoucherDetails() {
                     </p>
                   </div>
                 </div>
-              )}
+              }
 
-              {voucher.sms_image_url && (
-                <div className="bg-blue-50 rounded-2xl p-4 border-2 border-blue-200">
+              {voucher.sms_image_url &&
+              <div className="bg-blue-50 rounded-2xl p-4 border-2 border-blue-200">
                   <div className="flex items-center gap-2 mb-3 text-right">
                     <MessageSquare className="w-5 h-5 text-blue-600" />
                     <h4 className="font-semibold text-gray-700">תמונת SMS</h4>
@@ -390,24 +390,24 @@ export default function VoucherDetails() {
 
                   <div className="relative">
                     <img
-                      src={voucher.sms_image_url}
-                      alt="SMS"
-                      className="w-full h-40 object-contain rounded-xl border border-blue-300 bg-white cursor-pointer hover:opacity-90"
-                      onClick={() => setShowSmsImage(true)}
-                    />
+                    src={voucher.sms_image_url}
+                    alt="SMS"
+                    className="w-full h-40 object-contain rounded-xl border border-blue-300 bg-white cursor-pointer hover:opacity-90"
+                    onClick={() => setShowSmsImage(true)} />
+                  
 
                     <Button
-                      variant="link"
-                      size="sm"
-                      onClick={() => setShowSmsImage(true)}
-                      className="w-full text-blue-600 hover:text-blue-700 mt-2"
-                    >
+                    variant="link"
+                    size="sm"
+                    onClick={() => setShowSmsImage(true)}
+                    className="w-full text-blue-600 hover:text-blue-700 mt-2">
+                    
                       <Eye className="w-4 h-4 ml-2" />
                       הצג תמונה
                     </Button>
                   </div>
                 </div>
-              )}
+              }
             </div>
           </div>
         </CardContent>
@@ -425,8 +425,8 @@ export default function VoucherDetails() {
             <img
               src={voucher.sms_image_url}
               alt="SMS"
-              className="w-full h-auto rounded-lg shadow-lg"
-            />
+              className="w-full h-auto rounded-lg shadow-lg" />
+            
           </div>
         </DialogContent>
       </Dialog>
@@ -445,18 +445,17 @@ export default function VoucherDetails() {
               isLoading={updateVoucherMutation.isPending}
               initialData={voucher}
               user={user}
-              onCancel={() => setIsEditing(false)}
-            />
+              onCancel={() => setIsEditing(false)} />
+            
           </div>
         </DialogContent>
       </Dialog>
-    </div>
-  );
+    </div>);
+
 }
 
-const DetailItem = ({ label, value }) => (
-  <div>
+const DetailItem = ({ label, value }) =>
+<div>
     <p className="text-sm text-gray-500 mb-1">{label}</p>
     <p className="text-xl font-medium text-gray-800">{value}</p>
-  </div>
-);
+  </div>;
