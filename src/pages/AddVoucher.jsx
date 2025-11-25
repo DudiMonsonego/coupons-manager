@@ -1,71 +1,70 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Shield } from "lucide-react";
+import { Shield, ArrowRight } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-
 import ManualForm from "../components/voucher/ManualForm";
 
 export default function AddVoucher() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  // --- Fetch user info ---
-  const { data: user } = useQuery({
+  // Fetch user info
+  const { data: user, isLoading: isUserLoading } = useQuery({
     queryKey: ["user"],
     queryFn: async () => {
       const userData = await base44.auth.me();
       return userData;
     },
-    initialData: null,
+    initialData: null
   });
 
-  // נווט לדף יצירת משפחה אם אין family_id
+  // Redirect if no family_id
   useEffect(() => {
     if (user && user.terms_accepted && !user.family_id) {
       navigate(createPageUrl("CreateFamily"), { replace: true });
     }
   }, [user, navigate]);
 
-  // --- Mutation to create voucher ---
+  // Create voucher
   const createVoucherMutation = useMutation({
     mutationFn: async (data) => {
-      console.log("📤 Submitting voucher:", data);
-      const result = await base44.entities.Voucher.create(data);
-      console.log("✅ Voucher created:", result);
-      return result;
+      return await base44.entities.Voucher.create(data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["vouchers"] });
       queryClient.invalidateQueries({ queryKey: ["all-vouchers"] });
-      toast.success("השובר נשמר!");
+      toast.success("השובר נשמר בהצלחה!");
       navigate(createPageUrl("Dashboard"));
     },
     onError: (error) => {
-      console.error("❌ Error creating voucher:", error);
-      toast.error(`שגיאה: ${error.message}`);
-    },
+      toast.error(`שגיאה בשמירת שובר: ${error.message}`);
+    }
   });
 
-  // --- Handle form submit ---
+  // Submit handler
   const handleSubmit = async (voucherData) => {
     if (!user?.family_id) {
-      toast.error("אנא המתן...");
+      toast.error("אנא המתן, פרטי המשפחה נטענים...");
       return;
     }
 
     if (!voucherData.name || !voucherData.expiry_date) {
-      toast.error("יש למלא שם ותאריך");
+      toast.error("חובה למלא שם שובר ותאריך פקיעה");
       return;
     }
 
-    // Calculate status based on remaining amount
+    // Status logic
     let status = "unused";
-    if (voucherData.value_numeric !== null && voucherData.value_numeric !== undefined && !isNaN(voucherData.value_numeric)) {
+    if (
+      voucherData.value_numeric !== null &&
+      voucherData.value_numeric !== undefined &&
+      !isNaN(voucherData.value_numeric)
+    ) {
       const remaining = voucherData.remaining_amount;
       if (remaining !== null && remaining !== undefined && !isNaN(remaining)) {
         if (remaining === 0) {
@@ -80,50 +79,46 @@ export default function AddVoucher() {
       ...voucherData,
       status,
       family_id: user.family_id,
-      created_by: user.email,
+      created_by: user.email
     };
 
     await createVoucherMutation.mutateAsync(dataToSave);
   };
 
-  // נווט לדף יצירת משפחה אם אין family_id
-  React.useEffect(() => {
-    if (user && user.terms_accepted && !user.family_id) {
-      navigate(createPageUrl("CreateFamily"));
-    }
-  }, [user?.family_id, user?.terms_accepted, navigate]);
-
-  // --- Loading state ---
-  if (!user) {
+  // Loading state
+  if (isUserLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <div className="w-16 h-16 border-4 border-violet-500 border-t-transparent rounded-full animate-spin" />
+        <div className="w-16 h-16 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
 
-  // אם אין family_id - לא מציגים כלום, הניווט יקרה ב-useEffect
-  if (!user.family_id) {
-    return null;
-  }
+  // No family_id → redirect occurs in useEffect
+  if (!user.family_id) return null;
 
   const canAddVoucher =
     user && ["owner", "admin", "editor"].includes(user.family_role);
 
+  // No permission UI
   if (!canAddVoucher) {
     return (
-      <div className="max-w-4xl mx-auto px-4 py-6" dir="rtl">
-        <Card className="border-none shadow-2xl bg-white">
-          <CardContent className="p-12 text-center">
-            <div className="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <Shield className="w-10 h-10 text-red-600" />
+      <div className="max-w-xl mx-auto px-4 py-20" dir="rtl">
+        <Card className="border-2 border-red-200 shadow-xl bg-white rounded-2xl">
+          <CardContent className="p-10 text-center">
+            <div className="w-16 h-16 bg-red-50 border-4 border-red-300 rounded-full flex items-center justify-center mx-auto mb-6">
+              <Shield className="w-8 h-8 text-red-600" />
             </div>
-            <h2 className="text-2xl font-bold text-gray-800 mb-2">אין הרשאה</h2>
-            <p className="text-gray-600 mb-6">
-              התפקיד שלך: <strong>{user.family_role || "לא מוגדר"}</strong>
+            <h2 className="text-3xl font-bold text-gray-900 mb-3">גישה חסומה</h2>
+            <p className="text-gray-600 mb-6 font-medium">
+              התפקיד שלך ({user.family_role || "חבר"}) אינו מאפשר הוספת שוברים חדשים.
             </p>
-            <Button onClick={() => navigate(createPageUrl("Dashboard"))}>
-              חזור
+            <Button
+              onClick={() => navigate(createPageUrl("Dashboard"))}
+              className="bg-indigo-600 hover:bg-indigo-700 transition-colors"
+            >
+              <ArrowRight className="w-5 h-5 ml-2" />
+              חזור ללוח המחוונים
             </Button>
           </CardContent>
         </Card>
@@ -131,13 +126,20 @@ export default function AddVoucher() {
     );
   }
 
+  // Main render
   return (
-    <div className="max-w-4xl mx-auto px-4 py-6">
-      <Card className="border-none shadow-2xl bg-white">
-        <CardHeader className="bg-gradient-to-r from-violet-500 to-purple-600 text-white rounded-t-2xl p-4 md:p-6">
-          <CardTitle className="text-xl md:text-2xl text-right">הזנת שובר</CardTitle>
+    <div className="max-w-4xl mx-auto px-4 py-8">
+      <Card className="border-none shadow-2xl bg-white rounded-3xl overflow-hidden">
+        <CardHeader className="bg-indigo-50 border-b border-indigo-100 p-6 md:p-8">
+          <CardTitle className="text-3xl font-extrabold text-indigo-700 text-right">
+            ➕ הוספת שובר חדש
+          </CardTitle>
+          <p className="text-right text-gray-500 mt-1">
+            הזן את פרטי השובר המלאים כדי לשמור אותו בבטחה עבור המשפחה.
+          </p>
         </CardHeader>
-        <CardContent className="p-4 md:p-6">
+
+        <CardContent className="p-6 md:p-8">
           <ManualForm
             onSubmit={handleSubmit}
             isLoading={createVoucherMutation.isPending}
