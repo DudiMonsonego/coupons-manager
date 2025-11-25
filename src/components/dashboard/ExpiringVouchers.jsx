@@ -17,23 +17,22 @@ const categoryNames = {
   clothing: "ביגוד",
   attractions: "אטרקציות",
   cash_voucher: "שובר כספי",
-  other: "אחר"
+  other: "אחר",
 };
 
-export default function ExpiringVouchers({ vouchers }) {
+export default function ExpiringVouchers({ vouchers = [] }) {
   const today = new Date();
-  const safeVouchers = vouchers || [];
 
-  const expiringVouchers = safeVouchers
+  const expiringVouchers = vouchers
+    .filter((v) => v.status !== "expired" && v.status !== "fully_used")
     .filter((v) => {
-      if (v.status === "expired" || v.status === "fully_used") return false;
       const daysUntilExpiry = differenceInDays(new Date(v.expiry_date), today);
       return daysUntilExpiry >= 0 && daysUntilExpiry <= 30;
     })
     .sort((a, b) => new Date(a.expiry_date) - new Date(b.expiry_date))
     .slice(0, 5);
 
-  if (expiringVouchers.length === 0) return null;
+  if (!expiringVouchers.length) return null;
 
   return (
     <Card className="border-none shadow-lg bg-gradient-to-br from-orange-50 to-red-50">
@@ -46,15 +45,9 @@ export default function ExpiringVouchers({ vouchers }) {
       <CardContent>
         <div className="space-y-3">
           {expiringVouchers.map((voucher) => {
-            const daysLeft = differenceInDays(
-              new Date(voucher.expiry_date),
-              today
-            );
+            const daysLeft = differenceInDays(new Date(voucher.expiry_date), today);
             const displayValue =
-              voucher.value ||
-              (voucher.value_numeric
-                ? `₪${voucher.value_numeric.toLocaleString()}`
-                : "");
+              voucher.value || (voucher.value_numeric ? `₪${voucher.value_numeric.toLocaleString()}` : "");
 
             return (
               <Link
@@ -65,34 +58,23 @@ export default function ExpiringVouchers({ vouchers }) {
                 <div className="bg-white rounded-xl p-4 border border-orange-200 hover:shadow-md transition-all">
                   <div className="flex justify-between gap-3 items-start flex-wrap">
                     <div className="flex-1 min-w-0 pr-2">
-                      <h4 className="font-semibold text-gray-800 mb-1 truncate">
-                        {voucher.name}
-                      </h4>
+                      <h4 className="font-semibold text-gray-800 mb-1 truncate">{voucher.name}</h4>
                       <div className="flex items-center gap-2 text-sm text-gray-500 flex-wrap">
                         <Calendar className="w-4 h-4 flex-shrink-0" />
                         <span className="flex-shrink-0">
-                          {format(new Date(voucher.expiry_date), "d MMM yyyy", {
-                            locale: he
-                          })}
+                          {format(new Date(voucher.expiry_date), "d MMM yyyy", { locale: he })}
                         </span>
                         <Badge
                           variant={daysLeft <= 7 ? "destructive" : "secondary"}
                           className="mr-2 text-xs flex-shrink-0"
                         >
-                          {daysLeft === 0
-                            ? "פוקע היום!"
-                            : `נשארו ${daysLeft} ימים`}
+                          {daysLeft === 0 ? "פוקע היום!" : `נשארו ${daysLeft} ימים`}
                         </Badge>
                       </div>
                     </div>
                     <div className="text-left flex-shrink-0">
-                      <p className="text-lg font-bold text-sky-600">
-                        {displayValue}
-                      </p>
-                      <Badge
-                        variant="outline"
-                        className="text-xs mt-1 flex items-center gap-1"
-                      >
+                      <p className="text-lg font-bold text-sky-600">{displayValue}</p>
+                      <Badge variant="outline" className="text-xs mt-1 flex items-center gap-1">
                         <Tag className="w-3 h-3" />
                         {categoryNames[voucher.category]}
                       </Badge>
