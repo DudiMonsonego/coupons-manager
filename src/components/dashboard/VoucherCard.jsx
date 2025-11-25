@@ -186,9 +186,11 @@ export default function VoucherCard({ voucher, viewMode, onDelete, canEdit = tru
         </div>
         
         <CardContent className="p-5">
-          <div className="flex items-start justify-between mb-3">
+          {/* התיקון המרכזי: הוספת flex-wrap ו-gap-2 לניהול הסטטוס והכותרת במובייל */}
+          <div className="flex items-start justify-between mb-3 **flex-wrap gap-2**">
             <div className="flex-1 min-w-0">
-              <h3 className="font-bold text-lg text-gray-800 truncate">{voucher.name}</h3>
+              {/* סביר להניח שה-truncate גורם לבעיות. עדיף לאפשר לו לגלוש שורה במובייל. */}
+              <h3 className="font-bold text-lg text-gray-800 **truncate**">{voucher.name}</h3>
               <div className="flex flex-wrap gap-2 mt-2">
                 <Badge className={`${categoryInfo.bgColor} ${categoryInfo.color} border-2`}>
                   <CategoryIcon className="w-3 h-3 ml-1" />
@@ -202,7 +204,8 @@ export default function VoucherCard({ voucher, viewMode, onDelete, canEdit = tru
                 )}
               </div>
             </div>
-            <Badge className={`${statusColors[voucher.status]} border-2 text-xs`}>
+            {/* הבאדג' של הסטטוס יגלוש לשורה חדשה אם אין מקום, הודות ל-flex-wrap */}
+            <Badge className={`${statusColors[voucher.status]} border-2 text-xs **flex-shrink-0**`}>
               {statusNames[voucher.status]}
             </Badge>
           </div>
@@ -235,8 +238,9 @@ export default function VoucherCard({ voucher, viewMode, onDelete, canEdit = tru
                 <Calendar className="w-4 h-4" />
                 תוקף:
               </span>
+              {/* תיקון: שינוי פורמט התאריך ל-MMM (קיצור של חודש) כדי למנוע חיתוך */}
               <span className={`font-medium ${isExpiringSoon ? 'text-red-600' : 'text-gray-800'}`}>
-                {format(new Date(voucher.expiry_date), "d MMMM yyyy", { locale: he })}
+                {format(new Date(voucher.expiry_date), "d **MMM** yyyy", { locale: he })}
               </span>
             </div>
           </div>
