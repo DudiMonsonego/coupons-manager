@@ -118,8 +118,7 @@ export default function AddVoucher() {
               className="bg-indigo-600 hover:bg-indigo-700 transition-colors"
             >
               <ArrowRight className="w-5 h-5 ml-2" />
-              חזור ללוח המחוונים
-            </Button>
+              חזור לדשבורד            </Button>
           </CardContent>
         </Card>
       </div>
