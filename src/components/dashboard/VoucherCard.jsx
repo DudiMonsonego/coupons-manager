@@ -181,18 +181,18 @@ export default function VoucherCard({ voucher, viewMode, onDelete, canEdit = tru
               </div>
               
               {/* Mobile Action Buttons */}
-              <div className="flex gap-2 mt-3 pt-3 border-t border-gray-100">
+              <div className="flex gap-1.5 mt-3 pt-3 border-t border-gray-100">
                 {canEdit &&
                 <>
                     <Link to={createPageUrl(`VoucherDetails?id=${voucher.id}`)} className="flex-1">
-                      <Button variant="outline" size="sm" className="w-full hover:bg-violet-50 border text-xs h-8">
-                        <Eye className="w-3.5 h-3.5 ml-1" />
+                      <Button variant="outline" size="sm" className="w-full hover:bg-violet-50 border text-xs h-7 px-2">
+                        <Eye className="w-3 h-3 ml-1" />
                         צפה
                       </Button>
                     </Link>
                     <Link to={createPageUrl(`VoucherDetails?id=${voucher.id}`)} className="flex-1">
-                      <Button variant="outline" size="sm" className="w-full hover:bg-blue-50 border text-blue-600 text-xs h-8">
-                        <Pencil className="w-3.5 h-3.5 ml-1" />
+                      <Button variant="outline" size="sm" className="w-full hover:bg-blue-50 border text-blue-600 text-xs h-7 px-2">
+                        <Pencil className="w-3 h-3 ml-1" />
                         ערוך
                       </Button>
                     </Link>
@@ -200,8 +200,8 @@ export default function VoucherCard({ voucher, viewMode, onDelete, canEdit = tru
                 }
                 {voucher.link &&
                 <a href={voucher.link} target="_blank" rel="noopener noreferrer" className="flex-1">
-                    <Button variant="outline" size="sm" className="w-full hover:bg-purple-50 border text-xs h-8">
-                      <ExternalLink className="w-3.5 h-3.5 ml-1" />
+                    <Button variant="outline" size="sm" className="w-full hover:bg-purple-50 border text-xs h-7 px-2">
+                      <ExternalLink className="w-3 h-3 ml-1" />
                       קישור
                     </Button>
                   </a>
@@ -210,10 +210,9 @@ export default function VoucherCard({ voucher, viewMode, onDelete, canEdit = tru
                 <Button
                   variant="outline"
                   size="sm"
-                  className="hover:bg-red-50 text-red-600 border text-xs h-8 px-3"
-                  onClick={onDelete}>
-
-                    <Trash2 className="w-3.5 h-3.5" />
+                  className="hover:bg-red-50 text-red-600 border text-xs h-7 w-7 p-0 flex-shrink-0"
+                  onClick={(e) => { e.stopPropagation(); onDelete(); }}>
+                    <Trash2 className="w-3 h-3" />
                   </Button>
                 }
               </div>
