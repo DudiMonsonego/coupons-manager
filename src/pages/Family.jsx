@@ -7,7 +7,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Users, Mail, Crown, User as UserIcon, Copy, AlertCircle } from "lucide-react"; 
+import { Users, Mail, Crown, User as UserIcon, Copy, AlertCircle, ChevronLeft } from "lucide-react";
+import MemberProfileDialog from "../components/family/MemberProfileDialog"; 
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import {
@@ -40,6 +41,7 @@ export default function Family() {
   const queryClient = useQueryClient();
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState("editor");
+  const [selectedMember, setSelectedMember] = useState(null);
 
   const { data: user, isLoading: isUserLoading } = useQuery({
     queryKey: ['user'],
@@ -278,7 +280,8 @@ export default function Family() {
             ) : familyMembers?.map((member) => (
               <div
                 key={member.id}
-                className="flex items-center justify-between p-4 bg-gray-50 rounded-lg border border-gray-200"
+                className="flex items-center justify-between p-4 bg-gray-50 rounded-lg border border-gray-200 cursor-pointer hover:bg-gray-100 transition-colors"
+                onClick={() => setSelectedMember(member)}
               >
                 <div className="flex items-center gap-3 min-w-0 flex-1">
                   <div className="w-10 h-10 bg-gradient-to-br from-sky-400 to-teal-500 rounded-full flex items-center justify-center flex-shrink-0">
@@ -288,8 +291,9 @@ export default function Family() {
                     <p className="font-medium text-gray-800 truncate">
                       {member.custom_name || member.full_name || 'משתמש ללא שם'}
                     </p>
-                    <p className="text-sm text-gray-500 truncate">{member.email}</p>
+                    <p className="text-xs text-gray-400">לחץ לצפייה בפרופיל</p>
                   </div>
+                  <ChevronLeft className="w-4 h-4 text-gray-400" />
                 </div>
                 <div className="flex items-center gap-2">
                   {isOwner && member.id !== user.id && member.family_role !== 'owner' ? (
