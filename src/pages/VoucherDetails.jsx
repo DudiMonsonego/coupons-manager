@@ -161,7 +161,7 @@ export default function VoucherDetails() {
               className="bg-indigo-600 hover:bg-indigo-700"
             >
               <ArrowRight className="w-5 h-5 ml-2" />
-              חזור ללוח המחוונים
+              חזור לדשבורד
             </Button>
           </CardContent>
         </Card>
