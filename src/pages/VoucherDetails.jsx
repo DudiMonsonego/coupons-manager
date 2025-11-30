@@ -237,12 +237,12 @@ export default function VoucherDetails() {
         </div>
 
         <Button
-          variant="ghost"
-          onClick={() => navigate(createPageUrl("Dashboard"))}
-          className="text-gray-600 gap-2 hover:bg-gray-100 w-full sm:w-auto">
-          חזור לדשבורד
-          <ArrowRight className="w-4 h-4" />
-        </Button>
+                        variant="outline"
+                        onClick={() => navigate(createPageUrl("Dashboard"))}
+                        className="text-gray-600 gap-2 hover:bg-gray-100 w-full sm:w-auto border-2">
+                        חזור לדשבורד
+                        <ArrowRight className="w-4 h-4" />
+                      </Button>
       </div>
 
       <Card className="border-2 border-gray-100 shadow-xl rounded-3xl overflow-hidden">
