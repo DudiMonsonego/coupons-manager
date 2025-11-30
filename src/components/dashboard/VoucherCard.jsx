@@ -164,7 +164,7 @@ export default function VoucherCard({ voucher, viewMode, onDelete, canEdit = tru
                 <div className="flex-1 min-w-0">
                   <div className="flex items-start justify-between gap-2">
                     <h3 className="font-bold text-base text-gray-800 leading-tight truncate flex-1 min-w-0" title={voucher.name}>
-                      {voucher.name}
+                      {voucher.name?.length > 15 ? voucher.name.slice(0, 15) + '...' : voucher.name}
                     </h3>
                     <p className="text-base font-bold bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent flex-shrink-0">
                       {displayValue}
@@ -187,38 +187,35 @@ export default function VoucherCard({ voucher, viewMode, onDelete, canEdit = tru
               </div>
               
               {/* Mobile Action Buttons - Always visible */}
-              <div className="flex gap-1.5 mt-3 pt-3 border-t border-gray-100">
-                <Link to={createPageUrl(`VoucherDetails?id=${voucher.id}`)} className="flex-1">
-                  <Button variant="outline" size="sm" className="w-full hover:bg-violet-50 border text-xs h-8">
-                    <Eye className="w-3.5 h-3.5 ml-1" />
-                    צפה
+              <div className="grid grid-cols-4 gap-1.5 mt-3 pt-3 border-t border-gray-100">
+                <Link to={createPageUrl(`VoucherDetails?id=${voucher.id}`)}>
+                  <Button variant="outline" size="sm" className="w-full hover:bg-violet-50 border text-xs h-8 px-2">
+                    <Eye className="w-3.5 h-3.5" />
                   </Button>
                 </Link>
-                {canEdit && (
-                  <Link to={createPageUrl(`VoucherDetails?id=${voucher.id}`)} className="flex-1">
-                    <Button variant="outline" size="sm" className="w-full hover:bg-blue-50 border text-blue-600 text-xs h-8">
-                      <Pencil className="w-3.5 h-3.5 ml-1" />
-                      ערוך
+                {canEdit ? (
+                  <Link to={createPageUrl(`VoucherDetails?id=${voucher.id}`)}>
+                    <Button variant="outline" size="sm" className="w-full hover:bg-blue-50 border text-blue-600 text-xs h-8 px-2">
+                      <Pencil className="w-3.5 h-3.5" />
                     </Button>
                   </Link>
-                )}
-                {voucher.link && (
-                  <a href={voucher.link} target="_blank" rel="noopener noreferrer" className="flex-1">
-                    <Button variant="outline" size="sm" className="w-full hover:bg-purple-50 border text-xs h-8">
-                      <ExternalLink className="w-3.5 h-3.5 ml-1" />
-                      קישור
+                ) : <div />}
+                {voucher.link ? (
+                  <a href={voucher.link} target="_blank" rel="noopener noreferrer">
+                    <Button variant="outline" size="sm" className="w-full hover:bg-purple-50 border text-xs h-8 px-2">
+                      <ExternalLink className="w-3.5 h-3.5" />
                     </Button>
                   </a>
-                )}
-                {onDelete && (
+                ) : <div />}
+                {onDelete ? (
                   <Button
                     variant="outline"
                     size="sm"
-                    className="hover:bg-red-50 text-red-600 border text-xs h-8 px-3 flex-shrink-0"
+                    className="w-full hover:bg-red-50 text-red-600 border text-xs h-8 px-2"
                     onClick={(e) => { e.stopPropagation(); onDelete(); }}>
                     <Trash2 className="w-3.5 h-3.5" />
                   </Button>
-                )}
+                ) : <div />}
               </div>
             </div>
           </CardContent>

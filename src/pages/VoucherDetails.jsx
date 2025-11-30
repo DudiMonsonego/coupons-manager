@@ -156,7 +156,7 @@ export default function VoucherDetails() {
     );
   }
 
-  if (!voucher) {
+  if (!voucher && !isLoading) {
     return (
       <div className="max-w-xl mx-auto px-4 py-20" dir="rtl">
         <Card className="border-2 border-red-200 shadow-xl rounded-2xl">
@@ -176,6 +176,14 @@ export default function VoucherDetails() {
             </Button>
           </CardContent>
         </Card>
+      </div>
+    );
+  }
+  
+  if (!voucher) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="w-16 h-16 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
