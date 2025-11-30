@@ -163,11 +163,11 @@ export default function VoucherCard({ voucher, viewMode, onDelete, canEdit = tru
                 
                 <div className="flex-1 min-w-0">
                   <div className="flex items-start justify-between gap-2">
-                    <h3 className="font-bold text-base text-gray-800 leading-tight truncate" title={voucher.name}>
-                      {voucher.name?.length > 12 ? voucher.name.slice(0, 12) + '...' : voucher.name}
+                    <h3 className="font-bold text-base text-gray-800 leading-tight truncate flex-1 min-w-0" title={voucher.name}>
+                      {voucher.name}
                     </h3>
-                    <p className="text-base font-bold bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent flex-shrink-0" title={displayValue}>
-                      {displayValue?.length > 12 ? displayValue.slice(0, 12) + '...' : displayValue}
+                    <p className="text-base font-bold bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent flex-shrink-0">
+                      {displayValue}
                     </p>
                   </div>
                   

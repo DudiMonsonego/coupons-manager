@@ -192,15 +192,15 @@ export default function VoucherDetails() {
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-8 space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-3" dir="rtl">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3" dir="rtl">
         <div className="flex gap-2 flex-wrap">
           {canEdit && (
             <Button
               onClick={() => setIsEditing(true)}
-              className="bg-indigo-600 hover:bg-indigo-700 gap-2"
+              className="bg-indigo-600 hover:bg-indigo-700 gap-2 flex-1 sm:flex-none"
               disabled={finalStatus === "fully_used" || finalStatus === "expired"}>
               <Edit className="w-4 h-4" />
-              ערוך שובר
+              <span className="sm:inline">ערוך</span>
             </Button>
           )}
 
@@ -209,9 +209,9 @@ export default function VoucherDetails() {
               <Button
                 variant="outline"
                 onClick={() => archiveVoucherMutation.mutate()}
-                className="gap-2 border-gray-300 hover:bg-gray-50">
+                className="gap-2 border-gray-300 hover:bg-gray-50 flex-1 sm:flex-none">
                 <Archive className="w-4 h-4 text-gray-600" />
-                ארכיון
+                <span className="sm:inline">ארכיון</span>
               </Button>
               <Button
                 variant="outline"
@@ -220,9 +220,9 @@ export default function VoucherDetails() {
                     deleteVoucherMutation.mutate();
                   }
                 }}
-                className="gap-2 border-red-200 hover:bg-red-50 text-red-600">
+                className="gap-2 border-red-200 hover:bg-red-50 text-red-600 flex-1 sm:flex-none">
                 <Trash2 className="w-4 h-4" />
-                מחק
+                <span className="sm:inline">מחק</span>
               </Button>
             </>
           )}
@@ -231,7 +231,7 @@ export default function VoucherDetails() {
         <Button
           variant="ghost"
           onClick={() => navigate(createPageUrl("Dashboard"))}
-          className="text-gray-600 gap-2 hover:bg-gray-100">
+          className="text-gray-600 gap-2 hover:bg-gray-100 w-full sm:w-auto">
           חזור לדשבורד
           <ArrowRight className="w-4 h-4" />
         </Button>
