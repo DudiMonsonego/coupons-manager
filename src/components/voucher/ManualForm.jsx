@@ -222,17 +222,17 @@ export default function ManualForm({ onSubmit, isLoading, initialData, user }) {
       used_amount: formData.is_partial && formData.used_amount ? parseFloat(formData.used_amount) : 0,
     };
     
-    if (formData.value) dataToSubmit.value = formData.value;
+    dataToSubmit.value = formData.value || null;
     if (valueNumeric !== null && !isNaN(valueNumeric)) dataToSubmit.value_numeric = valueNumeric;
     if (remaining !== null && !isNaN(remaining)) dataToSubmit.remaining_amount = remaining;
-    if (formData.cost) dataToSubmit.cost = parseFloat(formData.cost);
-    if (formData.tag) dataToSubmit.tag = formData.tag;
-    if (formData.code) dataToSubmit.code = formData.code;
-    if (formData.link) dataToSubmit.link = formData.link;
-    if (formData.notes) dataToSubmit.notes = formData.notes;
-    if (formData.image_url) dataToSubmit.image_url = formData.image_url;
-    if (formData.sms_image_url) dataToSubmit.sms_image_url = formData.sms_image_url;
-    if (formData.brand_logo_url) dataToSubmit.brand_logo_url = formData.brand_logo_url;
+    dataToSubmit.cost = formData.cost ? parseFloat(formData.cost) : null;
+    dataToSubmit.tag = formData.tag || null;
+    dataToSubmit.code = formData.code || null;
+    dataToSubmit.link = formData.link || null;
+    dataToSubmit.notes = formData.notes || null;
+    dataToSubmit.image_url = formData.image_url || null;
+    dataToSubmit.sms_image_url = formData.sms_image_url || null;
+    dataToSubmit.brand_logo_url = formData.brand_logo_url || null;
 
     const expiryDate = formData.expiry_date;
     if (expiryDate) {

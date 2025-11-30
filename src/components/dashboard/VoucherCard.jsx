@@ -323,41 +323,35 @@ export default function VoucherCard({ voucher, viewMode, onDelete, canEdit = tru
             </div>
           </div>
 
-          <div className="flex gap-2">
-            {voucher.link &&
-            <a href={voucher.link} target="_blank" rel="noopener noreferrer" className="flex-1">
-                <Button variant="outline" className="bg-background px-2 text-xs font-medium rounded-md inline-flex items-center justify-center gap-2 whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 border-input shadow-sm hover:text-accent-foreground h-8 w-full hover:bg-purple-50 border-2" size="sm">
-                  <ExternalLink className="w-4 h-4 ml-2" />
-                  קישור
+          <div className="flex gap-1.5">
+            <Link to={createPageUrl(`VoucherDetails?id=${voucher.id}`)} className="flex-1">
+              <Button variant="outline" size="sm" className="w-full hover:bg-violet-50 border text-xs h-8 px-2">
+                <Eye className="w-3.5 h-3.5" />
+              </Button>
+            </Link>
+            {canEdit && (
+              <Link to={createPageUrl(`VoucherDetails?id=${voucher.id}`)} className="flex-1">
+                <Button variant="outline" size="sm" className="w-full hover:bg-blue-50 border text-blue-600 text-xs h-8 px-2">
+                  <Pencil className="w-3.5 h-3.5" />
+                </Button>
+              </Link>
+            )}
+            {voucher.link && (
+              <a href={voucher.link} target="_blank" rel="noopener noreferrer" className="flex-1">
+                <Button variant="outline" size="sm" className="w-full hover:bg-purple-50 border text-xs h-8 px-2">
+                  <ExternalLink className="w-3.5 h-3.5" />
                 </Button>
               </a>
-            }
-            {canEdit &&
-            <>
-                <Link to={createPageUrl(`VoucherDetails?id=${voucher.id}`)} className="flex-1">
-                  <Button variant="outline" className="bg-background px-2 text-xs font-medium rounded-md inline-flex items-center justify-center gap-2 whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 border-input shadow-sm hover:text-accent-foreground h-8 w-full hover:bg-violet-50 border-2" size="sm">
-                    <Eye className="w-4 h-4 ml-2" />
-                    צפה
-                  </Button>
-                </Link>
-                <Link to={createPageUrl(`VoucherDetails?id=${voucher.id}`)} className="flex-1">
-                  <Button variant="outline" className="bg-background text-blue-600 px-2 text-xs font-medium rounded-md inline-flex items-center justify-center gap-2 whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 border-input shadow-sm hover:text-accent-foreground h-8 w-full hover:bg-blue-50 border-2" size="sm">
-                    <Pencil className="w-4 h-4 ml-2" />
-                    ערוך
-                  </Button>
-                </Link>
-              </>
-            }
-            {onDelete &&
-            <Button
-              variant="outline"
-              size="sm"
-              className="hover:bg-red-50 text-red-600 border-2"
-              onClick={onDelete}>
-
-                <Trash2 className="w-4 h-4" />
+            )}
+            {onDelete && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="flex-1 hover:bg-red-50 text-red-600 border text-xs h-8 px-2"
+                onClick={onDelete}>
+                <Trash2 className="w-3.5 h-3.5" />
               </Button>
-            }
+            )}
           </div>
         </CardContent>
       </Card>
