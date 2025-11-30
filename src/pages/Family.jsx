@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Users, Mail, Crown, User as UserIcon, Copy, AlertCircle, ChevronLeft } from "lucide-react";
+import { Users, Mail, Crown, User as UserIcon, Copy, AlertCircle, ChevronLeft, Trash2 } from "lucide-react";
 import MemberProfileDialog from "../components/family/MemberProfileDialog"; 
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
@@ -154,6 +154,26 @@ export default function Family() {
     }
   });
 
+  const removeMemberMutation = useMutation({
+    mutationFn: async (memberId) => {
+      const member = familyMembers?.find(m => m.id === memberId);
+      if (!member) throw new Error("חבר משפחה לא נמצא");
+      if (member.family_role === 'owner') throw new Error("לא ניתן להסיר את בעל המשפחה");
+      
+      await base44.entities.User.update(memberId, { 
+        family_id: null, 
+        family_role: null 
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['family-members'] });
+      toast.success("החבר הוסר מהמשפחה בהצלחה");
+    },
+    onError: (error) => {
+      toast.error(`שגיאה בהסרת החבר: ${error.message}`);
+    }
+  });
+
   if (isUserLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -295,25 +315,40 @@ export default function Family() {
                   </div>
                   <ChevronLeft className="w-4 h-4 text-gray-400" />
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
                   {isOwner && member.id !== user.id && member.family_role !== 'owner' ? (
-                    <Select
-                      value={member.family_role || 'viewer'}
-                      onValueChange={(newRole) => changeMemberRoleMutation.mutate({ 
-                        memberId: member.id,
-                        newRole 
-                      })}
-                      disabled={changeMemberRoleMutation.isPending}
-                    >
-                      <SelectTrigger className="w-32 h-8 text-xs">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {ROLES.filter(r => r.value !== 'owner').map(role => (
-                          <SelectItem key={role.value} value={role.value}>{role.label}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <>
+                      <Select
+                        value={member.family_role || 'viewer'}
+                        onValueChange={(newRole) => changeMemberRoleMutation.mutate({ 
+                          memberId: member.id,
+                          newRole 
+                        })}
+                        disabled={changeMemberRoleMutation.isPending}
+                      >
+                        <SelectTrigger className="w-24 h-8 text-xs">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {ROLES.filter(r => r.value !== 'owner').map(role => (
+                            <SelectItem key={role.value} value={role.value}>{role.label}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        className="h-8 w-8 text-red-500 hover:text-red-700 hover:bg-red-50 border-red-200"
+                        onClick={() => {
+                          if (confirm(`האם להסיר את ${member.custom_name || member.full_name} מהמשפחה?`)) {
+                            removeMemberMutation.mutate(member.id);
+                          }
+                        }}
+                        disabled={removeMemberMutation.isPending}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </>
                   ) : (
                     <Badge className={getRoleBadgeClass(member.family_role)}>
                       {member.family_role === 'owner' && (

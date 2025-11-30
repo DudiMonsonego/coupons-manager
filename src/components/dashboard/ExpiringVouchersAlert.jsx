@@ -25,18 +25,16 @@ export default function ExpiringVouchersAlert({ vouchers, user }) {
   });
 
   useEffect(() => {
-    // Check if already dismissed this session
-    const dismissedKey = `expiring_alert_dismissed_${new Date().toDateString()}`;
-    const wasDismissed = sessionStorage.getItem(dismissedKey);
+    // Check if already dismissed this session (only once per app session)
+    const wasDismissed = sessionStorage.getItem('expiring_vouchers_alert_shown');
     
     if (expiringVouchers.length > 0 && !wasDismissed && !dismissed) {
       setOpen(true);
+      sessionStorage.setItem('expiring_vouchers_alert_shown', 'true');
     }
   }, [expiringVouchers.length, dismissed]);
 
   const handleDismiss = () => {
-    const dismissedKey = `expiring_alert_dismissed_${new Date().toDateString()}`;
-    sessionStorage.setItem(dismissedKey, 'true');
     setDismissed(true);
     setOpen(false);
   };
