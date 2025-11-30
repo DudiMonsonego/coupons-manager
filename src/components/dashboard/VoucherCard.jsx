@@ -42,7 +42,11 @@ const statusColors = {
 
 export default function VoucherCard({ voucher, viewMode, onDelete, canEdit = true }) {
   const [showImageDialog, setShowImageDialog] = useState(false);
-  const daysUntilExpiry = differenceInDays(new Date(voucher.expiry_date), new Date());
+  // תאריך התפוגה הוא עד סוף היום הזה (23:59:59), לכן נבדוק אם עברנו את היום
+  const expiryDate = new Date(voucher.expiry_date);
+  expiryDate.setHours(23, 59, 59, 999);
+  const today = new Date();
+  const daysUntilExpiry = differenceInDays(expiryDate, today);
   const isExpiringSoon = daysUntilExpiry >= 0 && daysUntilExpiry <= 7;
 
   const displayValue = voucher.value || (
@@ -182,49 +186,38 @@ export default function VoucherCard({ voucher, viewMode, onDelete, canEdit = tru
                 </div>
               </div>
               
-              {/* Mobile Action Buttons - Always visible with compact layout */}
-              <div className="grid grid-cols-4 gap-1 mt-3 pt-3 border-t border-gray-100">
+              {/* Mobile Action Buttons - Always visible */}
+              <div className="flex gap-1.5 mt-3 pt-3 border-t border-gray-100">
+                <Link to={createPageUrl(`VoucherDetails?id=${voucher.id}`)} className="flex-1">
+                  <Button variant="outline" size="sm" className="w-full hover:bg-violet-50 border text-xs h-8">
+                    <Eye className="w-3.5 h-3.5 ml-1" />
+                    צפה
+                  </Button>
+                </Link>
                 {canEdit && (
-                  <>
-                    <Link to={createPageUrl(`VoucherDetails?id=${voucher.id}`)}>
-                      <Button variant="outline" size="sm" className="w-full hover:bg-violet-50 border text-xs h-7 px-1">
-                        <Eye className="w-3 h-3" />
-                      </Button>
-                    </Link>
-                    <Link to={createPageUrl(`VoucherDetails?id=${voucher.id}`)}>
-                      <Button variant="outline" size="sm" className="w-full hover:bg-blue-50 border text-blue-600 text-xs h-7 px-1">
-                        <Pencil className="w-3 h-3" />
-                      </Button>
-                    </Link>
-                  </>
-                )}
-                {!canEdit && (
-                  <Link to={createPageUrl(`VoucherDetails?id=${voucher.id}`)} className="col-span-2">
-                    <Button variant="outline" size="sm" className="w-full hover:bg-violet-50 border text-xs h-7 px-1">
-                      <Eye className="w-3 h-3 ml-1" />
-                      צפה
+                  <Link to={createPageUrl(`VoucherDetails?id=${voucher.id}`)} className="flex-1">
+                    <Button variant="outline" size="sm" className="w-full hover:bg-blue-50 border text-blue-600 text-xs h-8">
+                      <Pencil className="w-3.5 h-3.5 ml-1" />
+                      ערוך
                     </Button>
                   </Link>
                 )}
-                {voucher.link ? (
-                  <a href={voucher.link} target="_blank" rel="noopener noreferrer">
-                    <Button variant="outline" size="sm" className="w-full hover:bg-purple-50 border text-xs h-7 px-1">
-                      <ExternalLink className="w-3 h-3" />
+                {voucher.link && (
+                  <a href={voucher.link} target="_blank" rel="noopener noreferrer" className="flex-1">
+                    <Button variant="outline" size="sm" className="w-full hover:bg-purple-50 border text-xs h-8">
+                      <ExternalLink className="w-3.5 h-3.5 ml-1" />
+                      קישור
                     </Button>
                   </a>
-                ) : (
-                  <div></div>
                 )}
-                {onDelete ? (
+                {onDelete && (
                   <Button
                     variant="outline"
                     size="sm"
-                    className="w-full hover:bg-red-50 text-red-600 border text-xs h-7 px-1"
+                    className="hover:bg-red-50 text-red-600 border text-xs h-8 px-3 flex-shrink-0"
                     onClick={(e) => { e.stopPropagation(); onDelete(); }}>
-                    <Trash2 className="w-3 h-3" />
+                    <Trash2 className="w-3.5 h-3.5" />
                   </Button>
-                ) : (
-                  <div></div>
                 )}
               </div>
             </div>
