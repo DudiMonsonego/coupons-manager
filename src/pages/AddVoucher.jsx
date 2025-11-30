@@ -114,11 +114,13 @@ export default function AddVoucher() {
               התפקיד שלך ({user.family_role || "חבר"}) אינו מאפשר הוספת שוברים חדשים.
             </p>
             <Button
+              variant="outline"
               onClick={() => navigate(createPageUrl("Dashboard"))}
-              className="bg-indigo-600 hover:bg-indigo-700 transition-colors"
+              className="border-2 hover:bg-gray-100 transition-colors"
             >
               <ArrowRight className="w-5 h-5 ml-2" />
-              חזור לדשבורד            </Button>
+              חזור לדשבורד
+            </Button>
           </CardContent>
         </Card>
       </div>
