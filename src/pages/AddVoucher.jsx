@@ -33,7 +33,14 @@ export default function AddVoucher() {
   // Create voucher
   const createVoucherMutation = useMutation({
     mutationFn: async (data) => {
-      return await base44.entities.Voucher.create(data);
+      const voucher = await base44.entities.Voucher.create(data);
+      // Check if immediate notification is needed
+      try {
+        await base44.functions.invoke('checkNewVoucherNotification', { voucher_id: voucher.id });
+      } catch (e) {
+        console.log("Notification check skipped:", e);
+      }
+      return voucher;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["vouchers"] });
