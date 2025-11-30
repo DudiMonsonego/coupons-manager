@@ -14,10 +14,11 @@ import {
   ExternalLink,
   MessageSquare,
   Eye,
-  AlertCircle } from
+  AlertCircle,
+  Trash2 } from
 "lucide-react";
 import ManualForm from "../components/voucher/ManualForm";
-import { format, isPast } from "date-fns";
+import { format, isPast, isAfter, startOfDay, addDays } from "date-fns";
 import { he } from "date-fns/locale";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
@@ -84,8 +85,13 @@ export default function VoucherDetails() {
   const expiryDate = voucher ? new Date(voucher.expiry_date) : null;
   let finalStatus = voucher?.status;
 
-  if (expiryDate && isPast(expiryDate) && finalStatus !== "fully_used") {
-    finalStatus = "expired";
+  // תאריך התפוגה הוא עד סוף היום הזה, לכן פג תוקף רק ביום שאחריו
+  if (expiryDate && finalStatus !== "fully_used") {
+    const dayAfterExpiry = startOfDay(addDays(expiryDate, 1));
+    const today = startOfDay(new Date());
+    if (!isAfter(dayAfterExpiry, today)) {
+      finalStatus = "expired";
+    }
   }
 
   const canEdit = user && ["owner", "admin", "editor"].includes(user.family_role);
@@ -111,6 +117,16 @@ export default function VoucherDetails() {
       navigate(createPageUrl("Dashboard"));
     },
     onError: (error) => toast.error(`שגיאה בהעברה לארכיון: ${error.message}`)
+  });
+
+  const deleteVoucherMutation = useMutation({
+    mutationFn: () => base44.entities.Voucher.delete(voucherId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["vouchers"] });
+      toast.success(`השובר "${voucher.name}" נמחק לצמיתות`);
+      navigate(createPageUrl("Dashboard"));
+    },
+    onError: (error) => toast.error(`שגיאה במחיקה: ${error.message}`)
   });
 
   const handleUpdate = async (data) => {
