@@ -187,35 +187,35 @@ export default function VoucherCard({ voucher, viewMode, onDelete, canEdit = tru
               </div>
               
               {/* Mobile Action Buttons - Always visible */}
-              <div className="grid grid-cols-4 gap-1.5 mt-3 pt-3 border-t border-gray-100">
-                <Link to={createPageUrl(`VoucherDetails?id=${voucher.id}`)}>
+              <div className="flex gap-1.5 mt-3 pt-3 border-t border-gray-100">
+                <Link to={createPageUrl(`VoucherDetails?id=${voucher.id}`)} className="flex-1">
                   <Button variant="outline" size="sm" className="w-full hover:bg-violet-50 border text-xs h-8 px-2">
                     <Eye className="w-3.5 h-3.5" />
                   </Button>
                 </Link>
-                {canEdit ? (
-                  <Link to={createPageUrl(`VoucherDetails?id=${voucher.id}`)}>
+                {canEdit && (
+                  <Link to={createPageUrl(`VoucherDetails?id=${voucher.id}`)} className="flex-1">
                     <Button variant="outline" size="sm" className="w-full hover:bg-blue-50 border text-blue-600 text-xs h-8 px-2">
                       <Pencil className="w-3.5 h-3.5" />
                     </Button>
                   </Link>
-                ) : <div />}
-                {voucher.link ? (
-                  <a href={voucher.link} target="_blank" rel="noopener noreferrer">
+                )}
+                {voucher.link && (
+                  <a href={voucher.link} target="_blank" rel="noopener noreferrer" className="flex-1">
                     <Button variant="outline" size="sm" className="w-full hover:bg-purple-50 border text-xs h-8 px-2">
                       <ExternalLink className="w-3.5 h-3.5" />
                     </Button>
                   </a>
-                ) : <div />}
-                {onDelete ? (
+                )}
+                {onDelete && (
                   <Button
                     variant="outline"
                     size="sm"
-                    className="w-full hover:bg-red-50 text-red-600 border text-xs h-8 px-2"
+                    className="flex-1 hover:bg-red-50 text-red-600 border text-xs h-8 px-2"
                     onClick={(e) => { e.stopPropagation(); onDelete(); }}>
                     <Trash2 className="w-3.5 h-3.5" />
                   </Button>
-                ) : <div />}
+                )}
               </div>
             </div>
           </CardContent>
