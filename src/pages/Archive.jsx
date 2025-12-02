@@ -72,7 +72,7 @@ export default function Archive() {
     <div className="max-w-7xl mx-auto px-4 py-6 space-y-6">
       <div className="bg-gradient-to-r from-gray-500 to-gray-600 rounded-3xl p-8 shadow-2xl text-white">
         <h1 className="text-3xl font-bold mb-2 text-right">ארכיון שוברים</h1>
-        <p className="text-gray-200 text-right">שוברים שהוסרו מהדשבורד הראשי</p>
+        <p className="text-gray-200 text-right">שוברים פגי תוקף / נמחקו מהדשבורד הראשי</p>
       </div>
 
       <div className="bg-white/80 backdrop-blur-sm rounded-3xl p-6 shadow-xl border-2 border-gray-200">
