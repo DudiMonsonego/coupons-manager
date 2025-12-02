@@ -63,24 +63,24 @@ export default function VoucherDetails() {
   const [isEditing, setIsEditing] = useState(false);
   const [showSmsImage, setShowSmsImage] = useState(false);
 
-  const { data: user } = useQuery({
+  const { data: user, isLoading: isUserLoading } = useQuery({
     queryKey: ["user"],
     queryFn: () => base44.auth.me(),
-    initialData: null
   });
 
-  const { data: voucher, isLoading } = useQuery({
+  const { data: voucher, isLoading: isVoucherLoading } = useQuery({
     queryKey: ["voucher", voucherId],
     queryFn: async () => {
       const vouchers = await base44.entities.Voucher.filter({
         id: voucherId,
         family_id: user?.family_id
       });
-      return vouchers[0];
+      return vouchers[0] || null;
     },
     enabled: !!voucherId && !!user?.family_id,
-    initialData: null
   });
+
+  const isLoading = isUserLoading || isVoucherLoading;
 
   const expiryDate = voucher ? new Date(voucher.expiry_date) : null;
   let finalStatus = voucher?.status;
@@ -148,7 +148,7 @@ export default function VoucherDetails() {
     await updateVoucherMutation.mutateAsync(updateData);
   };
 
-  if (isLoading || !user) {
+  if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="w-16 h-16 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin" />
@@ -156,7 +156,7 @@ export default function VoucherDetails() {
     );
   }
 
-  if (!voucher && !isLoading) {
+  if (!voucher) {
     return (
       <div className="max-w-xl mx-auto px-4 py-20" dir="rtl">
         <Card className="border-2 border-red-200 shadow-xl rounded-2xl">
